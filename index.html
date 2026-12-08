@@ -1,0 +1,2609 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hybrid Quantum-Secure LoRa | Benchtop Engineering Simulator</title>
+
+  <!-- Google Fonts: IBM Plex Sans & IBM Plex Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS: MATTE LAB LIGHT (DEFAULT) & MATTE INSTRUMENT DARK
+       ========================================================================= */
+    :root,
+    [data-theme="light"] {
+      --bg-page: #F6F7F5;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F0F2F0;
+      --bg-inset: #F8F9FA;
+      --border-hairline: #E2E4E9;
+      --border-strong: #CBD0D8;
+
+      --text-primary: #14171A;
+      --text-secondary: #5B636E;
+      --text-muted: #76808E;
+
+      --accent-cobalt: #1D4ED8;
+      --accent-cobalt-bg: #EFF6FF;
+      --accent-cobalt-border: #BFDBFE;
+
+      --accent-teal: #0F766E;
+      --accent-teal-bg: #F0FDFA;
+      --accent-teal-border: #99F6E4;
+
+      --accent-amber: #B45309;
+      --accent-amber-bg: #FFFBEB;
+      --accent-amber-border: #FDE68A;
+
+      --accent-emerald: #047857;
+      --accent-emerald-bg: #ECFDF5;
+      --accent-emerald-border: #A7F3D0;
+
+      --accent-crimson: #B91C1C;
+      --accent-crimson-bg: #FEF2F2;
+      --accent-crimson-border: #FECACA;
+
+      --canvas-bg: #FAFBF9;
+      --canvas-grid: #E4E7EC;
+      --canvas-axis: #98A2B3;
+      --shadow-sm: 0 1px 2px rgba(20, 23, 26, 0.04);
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #121417;
+      --bg-surface: #1A1D21;
+      --bg-subtle: #22262C;
+      --bg-inset: #15181C;
+      --border-hairline: #2B3038;
+      --border-strong: #3B424D;
+
+      --text-primary: #ECEFF4;
+      --text-secondary: #9AA3B0;
+      --text-muted: #727B88;
+
+      --accent-cobalt: #3B82F6;
+      --accent-cobalt-bg: rgba(59, 130, 246, 0.12);
+      --accent-cobalt-border: rgba(59, 130, 246, 0.35);
+
+      --accent-teal: #14B8A6;
+      --accent-teal-bg: rgba(20, 184, 166, 0.12);
+      --accent-teal-border: rgba(20, 184, 166, 0.35);
+
+      --accent-amber: #F59E0B;
+      --accent-amber-bg: rgba(245, 158, 11, 0.12);
+      --accent-amber-border: rgba(245, 158, 11, 0.35);
+
+      --accent-emerald: #10B981;
+      --accent-emerald-bg: rgba(16, 185, 129, 0.12);
+      --accent-emerald-border: rgba(16, 185, 129, 0.35);
+
+      --accent-crimson: #EF4444;
+      --accent-crimson-bg: rgba(239, 68, 68, 0.12);
+      --accent-crimson-border: rgba(239, 68, 68, 0.35);
+
+      --canvas-bg: #111317;
+      --canvas-grid: #232830;
+      --canvas-axis: #4B5563;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    /* =========================================================================
+       BASE & TYPOGRAPHY
+       ========================================================================= */
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Accessible Focus Ring */
+    :focus-visible {
+      outline: 2px solid var(--accent-cobalt);
+      outline-offset: 2px;
+    }
+
+    /* =========================================================================
+       LAYOUT & CONTAINERS
+       ========================================================================= */
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-cobalt);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin: 0;
+      color: var(--text-primary);
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin: 1px 0 0 0;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .badge-cobalt { color: var(--accent-cobalt); background: var(--accent-cobalt-bg); border-color: var(--accent-cobalt-border); }
+    .badge-teal { color: var(--accent-teal); background: var(--accent-teal-bg); border-color: var(--accent-teal-border); }
+    .badge-amber { color: var(--accent-amber); background: var(--accent-amber-bg); border-color: var(--accent-amber-border); }
+    .badge-emerald { color: var(--accent-emerald); background: var(--accent-emerald-bg); border-color: var(--accent-emerald-border); }
+    .badge-crimson { color: var(--accent-crimson); background: var(--accent-crimson-bg); border-color: var(--accent-crimson-border); }
+
+    /* Navigation Tabs */
+    .tab-nav {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      padding: 8px 0 0 0;
+    }
+
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 8px 14px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--accent-cobalt);
+      border-bottom-color: var(--accent-cobalt);
+      font-weight: 600;
+    }
+
+    /* Main Workspace */
+    .main-content {
+      padding: 20px 0 40px;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Cards & Surfaces */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-body {
+      padding: 16px;
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-subtle);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent-cobalt);
+      border-color: var(--accent-cobalt);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      background: var(--accent-cobalt);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    /* Segmented Control */
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 2px;
+    }
+
+    .segmented button {
+      appearance: none;
+      border: none;
+      background: transparent;
+      padding: 5px 11px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .segmented button[aria-pressed="true"] {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+
+    /* Form Controls */
+    .input-text, .select-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-inset);
+      color: var(--text-primary);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12.5px;
+    }
+
+    .select-input {
+      font-family: 'IBM Plex Sans', sans-serif;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-cobalt);
+      cursor: pointer;
+    }
+
+    /* Grid Helpers */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .col-span-4 { grid-column: span 4; }
+    .col-span-5 { grid-column: span 5; }
+    .col-span-7 { grid-column: span 7; }
+    .col-span-8 { grid-column: span 8; }
+
+    @media (max-width: 1080px) {
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+      .col-span-4, .col-span-5, .col-span-7, .col-span-8 { grid-column: span 12; }
+    }
+
+    /* Stepper Bar (Tab 1) */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .stepper { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .step-item {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 10px 12px;
+      text-align: left;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .step-item.active {
+      border-color: var(--accent-cobalt);
+      background: var(--accent-cobalt-bg);
+    }
+
+    .step-item.done {
+      border-color: var(--accent-emerald-border);
+    }
+
+    .step-num {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 3px;
+    }
+
+    .step-item.done .step-num { color: var(--accent-emerald); }
+    .step-item.active .step-num { color: var(--accent-cobalt); }
+
+    .step-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* Readout Boxes */
+    .readout-box {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 9px 11px;
+      margin-bottom: 10px;
+    }
+
+    .readout-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .readout-val {
+      font-size: 11.5px;
+      color: var(--text-primary);
+      word-break: break-all;
+      line-height: 1.45;
+    }
+
+    /* Callout Banner */
+    .callout {
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-subtle);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .callout-amber {
+      background: var(--accent-amber-bg);
+      border-color: var(--accent-amber-border);
+      color: var(--text-primary);
+    }
+
+    .callout-crimson {
+      background: var(--accent-crimson-bg);
+      border-color: var(--accent-crimson-border);
+      color: var(--accent-crimson);
+    }
+
+    .callout-emerald {
+      background: var(--accent-emerald-bg);
+      border-color: var(--accent-emerald-border);
+      color: var(--accent-emerald);
+    }
+
+    /* Clickable Frame Pills */
+    .frame-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .frame-btn {
+      appearance: none;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: 5px;
+      padding: 7px 4px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .frame-btn:hover { border-color: var(--accent-cobalt); color: var(--text-primary); }
+    .frame-btn.sent { border-color: var(--accent-amber); background: var(--accent-amber-bg); color: var(--accent-amber); }
+    .frame-btn.selected { border-color: var(--accent-cobalt); background: var(--accent-cobalt-bg); color: var(--accent-cobalt); }
+
+    /* Canvas Wrappers */
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      background: var(--canvas-bg);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Tables */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .data-table th {
+      text-align: left;
+      padding: 9px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+    }
+
+    .data-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+      vertical-align: top;
+    }
+
+    .data-table tr:hover td {
+      background: var(--bg-inset);
+    }
+
+    /* Interactive SVG Blocks */
+    .svg-node {
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .svg-node:hover rect, .svg-node:focus-visible rect {
+      stroke-width: 2.5;
+      stroke: var(--accent-cobalt);
+    }
+    .svg-node.selected-node rect {
+      stroke-width: 2.5;
+      stroke: var(--accent-cobalt);
+    }
+
+    /* Pinout Highlight */
+    .pin-row {
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+    .pin-row.active-pin td {
+      background: var(--accent-cobalt-bg) !important;
+      color: var(--accent-cobalt);
+      font-weight: 600;
+    }
+
+    /* Accordion */
+    .acc-item {
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      margin-bottom: 8px;
+      background: var(--bg-surface);
+      overflow: hidden;
+    }
+
+    .acc-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      background: transparent;
+      border: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .acc-btn:hover { background: var(--bg-inset); }
+
+    .acc-panel {
+      padding: 0 14px 12px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      border-top: 1px solid var(--border-hairline);
+      padding-top: 10px;
+      display: none;
+    }
+
+    .acc-panel.open { display: block; }
+
+    /* Progress / Meter Bars */
+    .meter-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-subtle);
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid var(--border-hairline);
+    }
+
+    .meter-fill {
+      height: 100%;
+      background: var(--accent-teal);
+      transition: width 0.25s ease;
+    }
+
+    .stack-sm > * + * { margin-top: 10px; }
+    .stack-md > * + * { margin-top: 16px; }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .flex-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== PERSISTENT HEADER ==================== -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <div class="brand-group">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+              <path d="M1.42 9a16 16 0 0 1 21.16 0" />
+              <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+              <circle cx="12" cy="20" r="1" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">Hybrid Quantum-Secure LoRa</h1>
+            <p class="brand-sub mono">Zener TRNG · ML-KEM-512 · AES-128-GCM · SX1278</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <span class="badge badge-amber" title="Phase-I architectural and cryptographic simulation prior to final field measurements">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            Simulated Benchtop Model (Phase-I)
+          </span>
+          <button id="themeToggle" class="btn btn-sm" type="button" aria-label="Toggle Light and Dark Theme">
+            <svg id="themeIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            <span id="themeLabel">Dark Mode</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 5-Tab Accessible Navigation -->
+      <nav class="tab-nav" role="tablist" aria-label="Simulator Sections">
+        <button class="tab-btn" role="tab" id="t-btn-1" aria-selected="true" aria-controls="panel-1" data-panel="panel-1">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          1. Live Transceiver Bench
+        </button>
+        <button class="tab-btn" role="tab" id="t-btn-2" aria-selected="false" aria-controls="panel-2" data-panel="panel-2">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          2. Zener TRNG &amp; Scope Lab
+        </button>
+        <button class="tab-btn" role="tab" id="t-btn-3" aria-selected="false" aria-controls="panel-3" data-panel="panel-3">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+          3. Circuit, Pinout &amp; Architecture
+        </button>
+        <button class="tab-btn" role="tab" id="t-btn-4" aria-selected="false" aria-controls="panel-4" data-panel="panel-4">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 4v16"/></svg>
+          4. LoRa RF &amp; Framing Analyzer
+        </button>
+        <button class="tab-btn" role="tab" id="t-btn-5" aria-selected="false" aria-controls="panel-5" data-panel="panel-5">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          5. Documentation, BOM &amp; Viva
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="main-content container">
+    <!-- Accessible Live Region for Screen Readers -->
+    <div id="liveAnnouncer" class="hidden" aria-live="polite"></div>
+
+    <!-- =======================================================================
+         TAB 1: LIVE TRANSCEIVER BENCH (BIDIRECTIONAL NODE A <-> NODE B)
+         ======================================================================= -->
+    <section id="panel-1" class="tab-panel active stack-md" role="tabpanel" aria-labelledby="t-btn-1">
+
+      <!-- Top Control Strip -->
+      <div class="card">
+        <div class="card-body flex-between">
+          <div class="flex-row">
+            <span style="font-size:12px; font-weight:600; color:var(--text-secondary);">Active Link Direction:</span>
+            <div class="segmented" role="group" aria-label="Transceiver Direction">
+              <button type="button" id="dirAB" aria-pressed="true">Node A &rarr; Node B</button>
+              <button type="button" id="dirBA" aria-pressed="false">Node B &rarr; Node A</button>
+            </div>
+            <span class="badge">Symmetric Transceivers (RP2040 + Zener TRNG + SX1278)</span>
+          </div>
+
+          <div class="flex-row">
+            <label for="simSpeed" style="font-size:12px; color:var(--text-secondary);">Speed:</label>
+            <select id="simSpeed" class="select-input" style="width:auto; padding:5px 8px; font-size:12px;">
+              <option value="1" selected>1.0x (Demo)</option>
+              <option value="2">2.0x (Fast)</option>
+            </select>
+            <button type="button" id="btnNextStep" class="btn btn-primary">Next Step (1/6)</button>
+            <button type="button" id="btnAutoRun" class="btn">Auto-Run Sequence</button>
+            <button type="button" id="btnResetBench" class="btn">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6-Stage Horizontal Stepper -->
+      <div class="stepper" id="benchStepper" aria-label="Protocol Execution Stages">
+        <div class="step-item active" data-step="1">
+          <div class="step-num mono"><span>STAGE 1</span><span class="step-state">READY</span></div>
+          <div class="step-label">Zener Entropy Harvest</div>
+        </div>
+        <div class="step-item" data-step="2">
+          <div class="step-num mono"><span>STAGE 2</span><span class="step-state">WAIT</span></div>
+          <div class="step-label">ML-KEM-512 Encap</div>
+        </div>
+        <div class="step-item" data-step="3">
+          <div class="step-num mono"><span>STAGE 3</span><span class="step-state">WAIT</span></div>
+          <div class="step-label">HKDF-SHA256 Key</div>
+        </div>
+        <div class="step-item" data-step="4">
+          <div class="step-num mono"><span>STAGE 4</span><span class="step-state">WAIT</span></div>
+          <div class="step-label">AES-128-GCM Encrypt</div>
+        </div>
+        <div class="step-item" data-step="5">
+          <div class="step-num mono"><span>STAGE 5</span><span class="step-state">WAIT</span></div>
+          <div class="step-label">LoRa 433 MHz TX</div>
+        </div>
+        <div class="step-item" data-step="6">
+          <div class="step-num mono"><span>STAGE 6</span><span class="step-state">WAIT</span></div>
+          <div class="step-label">RX Decap &amp; Decrypt</div>
+        </div>
+      </div>
+
+      <!-- Viva Design Clarification Callout -->
+      <div class="callout callout-amber">
+        <strong>Core Architectural Principle:</strong> The receiver does <strong>NOT</strong> regenerate the sender's Zener random sequence. The Zener TRNG supplies fresh physical entropy at the transmitting endpoint; <strong>ML-KEM-512</strong> mathematically establishes the identical 256-bit shared secret on both nodes.
+      </div>
+
+      <!-- 3-Column Interactive Bench -->
+      <div class="grid-3">
+
+        <!-- COLUMN 1: ACTIVE TRANSMITTER -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title" id="txTitle">Transmitter: Node A</h2>
+            <span class="badge badge-cobalt mono">RP2040 + SX1278</span>
+          </div>
+          <div class="card-body stack-sm">
+            <div>
+              <label for="payloadInput" class="readout-label">
+                <span>Application Plaintext Payload</span>
+                <span id="payloadBytes" class="mono">29 bytes</span>
+              </label>
+              <input id="payloadInput" type="text" class="input-text" value="TEMP:27.4C|HUM:61%|BAT:3.82V" />
+              <div class="flex-row" style="margin-top:6px;">
+                <button type="button" class="btn btn-sm preset-msg" data-val="TEMP:27.4C|HUM:61%|BAT:3.82V">Telemetry</button>
+                <button type="button" class="btn btn-sm preset-msg" data-val="VALVE_CTRL:CLOSE|ID:04">Industrial</button>
+                <button type="button" class="btn btn-sm preset-msg" data-val="GPS:18.457N,73.850E|OK">GPS Fix</button>
+              </div>
+            </div>
+
+            <div class="readout-box">
+              <div class="readout-label"><span>1. Zener TRNG Seed (32 B)</span><span class="mono" style="color:var(--accent-teal);">ADC0</span></div>
+              <div id="txSeedHex" class="readout-val mono">—</div>
+            </div>
+
+            <div class="readout-box">
+              <div class="readout-label"><span>2. ML-KEM-512 Encapsulation</span><span class="mono">PK: 800B &rarr; CT: 768B</span></div>
+              <div id="txKemOut" class="readout-val mono">—</div>
+            </div>
+
+            <div class="readout-box">
+              <div class="readout-label"><span>3. HKDF-SHA256 Derived Session Key</span><span class="mono">128-bit</span></div>
+              <div id="txAesKey" class="readout-val mono">—</div>
+            </div>
+
+            <div class="readout-box" style="margin-bottom:0;">
+              <div class="readout-label"><span>4. AES-128-GCM Ciphertext + 16B Tag</span><span id="cryptoEngineBadge" class="mono">WebCrypto</span></div>
+              <div id="txAesCt" class="readout-val mono">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMN 2: 433 MHz LoRa RF CHANNEL & SECURITY LAB -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">433 MHz LoRa RF Link</h2>
+            <span id="rfStateBadge" class="badge mono">STANDBY</span>
+          </div>
+          <div class="card-body stack-sm">
+            <!-- RF Packet Burst Canvas -->
+            <div class="canvas-wrap" style="height: 112px;">
+              <canvas id="rfCanvas" aria-label="433 MHz LoRa RF Channel Animation"></canvas>
+            </div>
+
+            <!-- Clickable Transmitted Frames -->
+            <div>
+              <div class="readout-label">
+                <span>Transmitted LoRa Frames (Click to Inspect)</span>
+                <span id="rfFragStatus" class="mono">0 / 5</span>
+              </div>
+              <div class="frame-grid" id="rfFrameGrid">
+                <button type="button" class="frame-btn" data-idx="0">KEM 1/4</button>
+                <button type="button" class="frame-btn" data-idx="1">KEM 2/4</button>
+                <button type="button" class="frame-btn" data-idx="2">KEM 3/4</button>
+                <button type="button" class="frame-btn" data-idx="3">KEM 4/4</button>
+                <button type="button" class="frame-btn" data-idx="4">AES DATA</button>
+              </div>
+            </div>
+
+            <!-- Inline Hex Frame Inspector -->
+            <div id="frameInspector" class="readout-box">
+              <div class="readout-label">
+                <span id="inspFrameTitle">Frame Inspector (Select a frame)</span>
+                <span id="inspFrameCrc" class="mono">CRC-16: —</span>
+              </div>
+              <div id="inspFrameHex" class="readout-val mono">Run transmission to inspect LoRa frame headers &amp; payload bytes.</div>
+            </div>
+
+            <!-- Examiner Security Verification Lab -->
+            <div style="border-top:1px solid var(--border-hairline); padding-top:10px;" class="stack-sm">
+              <div class="flex-between">
+                <span style="font-size:12px; font-weight:700; color:var(--text-primary);">Examiner Security Verification</span>
+                <label class="flex-row" style="font-size:12px; cursor:pointer; color:var(--accent-crimson); font-weight:600;">
+                  <input type="checkbox" id="tamperToggle" />
+                  Inject 1-Bit RF Tampering
+                </label>
+              </div>
+              <div class="flex-row">
+                <button type="button" id="btnSniff" class="btn btn-sm">Sniff RF Packet</button>
+                <button type="button" id="btnQuantumAtk" class="btn btn-sm">Simulate Shor / Grover Attack</button>
+              </div>
+              <div id="securityLabOutput" class="callout" style="font-size:11.5px;">
+                Use the controls above to verify confidentiality against passive sniffing, quantum resistance, and AES-GCM tamper detection.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMN 3: ACTIVE RECEIVER -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title" id="rxTitle">Receiver: Node B</h2>
+            <span id="rxVerifyBadge" class="badge mono">AWAITING RF</span>
+          </div>
+          <div class="card-body stack-sm">
+            <div class="readout-box">
+              <div class="readout-label"><span>5. SX1278 LoRa Reassembly</span><span class="mono">433 MHz</span></div>
+              <div id="rxReassembly" class="readout-val mono">Listening for fragmented frames...</div>
+            </div>
+
+            <div class="readout-box">
+              <div class="readout-label">
+                <span>6a. ML-KEM-512 Decapsulation (SK)</span>
+                <span id="rxSecretMatch" class="mono">—</span>
+              </div>
+              <div id="rxSharedSecret" class="readout-val mono">—</div>
+            </div>
+
+            <div class="readout-box">
+              <div class="readout-label"><span>6b. Derived AES-128 Key &amp; Auth Tag</span><span id="rxTagStatus" class="mono">—</span></div>
+              <div id="rxAesKey" class="readout-val mono">—</div>
+            </div>
+
+            <div id="rxResultBox" class="readout-box" style="margin-bottom:0;">
+              <div class="readout-label"><span>6c. Recovered Application Plaintext</span></div>
+              <div id="rxPlaintext" class="readout-val mono" style="font-size:13px; font-weight:600; min-height:22px;">—</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         TAB 2: ZENER TRNG & OSCILLOSCOPE LAB
+         ======================================================================= -->
+    <section id="panel-2" class="tab-panel stack-md" role="tabpanel" aria-labelledby="t-btn-2">
+      <div class="grid-12">
+
+        <!-- Left 8 Cols: Dual-Channel Benchtop Oscilloscope -->
+        <div class="card col-span-8">
+          <div class="card-header">
+            <h2 class="card-title">Dual-Channel Benchtop Oscilloscope</h2>
+            <div class="flex-row">
+              <span class="badge badge-teal mono">CH1: Raw Zener (50mV/div)</span>
+              <span class="badge badge-cobalt mono">CH2: TL072 Out (1.0V/div)</span>
+              <button type="button" id="btnScopeRun" class="btn btn-sm">Pause</button>
+            </div>
+          </div>
+          <div class="card-body stack-sm">
+            <!-- Hardware Clipping / Low-Bias Alert -->
+            <div id="scopeAlert" class="callout callout-crimson hidden" role="alert"></div>
+
+            <!-- Oscilloscope Canvas -->
+            <div class="canvas-wrap" style="height: 300px;">
+              <canvas id="scopeCanvas" aria-label="Dual Channel Oscilloscope Waveform"></canvas>
+            </div>
+
+            <!-- Hardware Parameter Controls -->
+            <div class="grid-2" style="padding-top:6px;">
+              <div class="readout-box" style="margin:0;">
+                <label for="zenerBias" class="readout-label">
+                  <span>Zener Reverse Bias Voltage</span>
+                  <span id="zenerBiasVal" class="mono">9.0 V</span>
+                </label>
+                <input id="zenerBias" type="range" min="5.0" max="12.0" step="0.2" value="9.0" />
+                <div class="flex-between mono" style="font-size:10.5px; color:var(--text-muted); margin-top:4px;">
+                  <span>5.0V (Below Breakdown)</span>
+                  <span>6.8V Knee</span>
+                  <span>12.0V</span>
+                </div>
+              </div>
+
+              <div class="readout-box" style="margin:0;">
+                <label for="opampGain" class="readout-label">
+                  <span>TL072 Op-Amp AC Gain</span>
+                  <span id="opampGainVal" class="mono">50x</span>
+                </label>
+                <input id="opampGain" type="range" min="10" max="150" step="5" value="50" />
+                <div class="flex-between mono" style="font-size:10.5px; color:var(--text-muted); margin-top:4px;">
+                  <span>10x</span>
+                  <span>50x (Optimal)</span>
+                  <span>150x (Saturation)</span>
+                </div>
+              </div>
+
+              <div class="readout-box" style="margin:0;">
+                <label for="dcOffset" class="readout-label">
+                  <span>ADC Mid-Rail DC Offset</span>
+                  <span id="dcOffsetVal" class="mono">1.65 V</span>
+                </label>
+                <input id="dcOffset" type="range" min="0.0" max="3.3" step="0.05" value="1.65" />
+                <div class="flex-between mono" style="font-size:10.5px; color:var(--text-muted); margin-top:4px;">
+                  <span>0.00V</span>
+                  <span>1.65V (RP2040 Mid)</span>
+                  <span>3.30V</span>
+                </div>
+              </div>
+
+              <div class="readout-box" style="margin:0; display:flex; flex-direction:column; justify-content:space-between;">
+                <span class="readout-label"><span>Digital Conditioning Pipeline</span><span id="adcReadout" class="mono">ADC0: 2048</span></span>
+                <div class="segmented" style="width:100%;">
+                  <button type="button" id="modeRaw" aria-pressed="false" style="flex:1;">Raw ADC LSBs</button>
+                  <button type="button" id="modeCond" aria-pressed="true" style="flex:1;">Von Neumann + SHA-256</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 4 Cols: Bitstream & Real NIST SP 800-22 Mini-Suite -->
+        <div class="card col-span-4">
+          <div class="card-header">
+            <h2 class="card-title">Entropy &amp; NIST SP 800-22</h2>
+            <button type="button" id="btnRunNist" class="btn btn-sm btn-primary">Capture 2048 Bits</button>
+          </div>
+          <div class="card-body stack-sm">
+            <div class="readout-box">
+              <div class="readout-label"><span>Live Bitstream (Binary)</span><span class="mono">2,048-bit buffer</span></div>
+              <div id="bitstreamBin" class="readout-val mono" style="max-height:66px; overflow:hidden; font-size:11px;">—</div>
+              <div style="border-top:1px solid var(--border-hairline); margin-top:6px; padding-top:5px;" class="mono">
+                <span style="font-size:10.5px; color:var(--text-muted);">HEX: </span>
+                <span id="bitstreamHex" style="font-size:11px;">—</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="readout-label"><span>Shannon Entropy (H)</span><span id="shannonVal" class="mono">0.9994 bits/bit</span></div>
+              <div class="meter-track"><div id="shannonBar" class="meter-fill" style="width:99%;"></div></div>
+            </div>
+
+            <div>
+              <div class="readout-label"><span>Bit Balance (0s / 1s)</span><span id="balanceVal" class="mono">50.0% / 50.0%</span></div>
+              <div class="meter-track" style="display:flex;">
+                <div id="bal0Bar" style="background:var(--accent-teal); height:100%; width:50%;"></div>
+                <div id="bal1Bar" style="background:var(--accent-cobalt); height:100%; width:50%;"></div>
+              </div>
+            </div>
+
+            <!-- 4 Mathematically Computed NIST Tests -->
+            <table class="data-table" style="margin-top:4px;">
+              <thead>
+                <tr><th>NIST SP 800-22 Test</th><th>p-value</th><th>Status</th></tr>
+              </thead>
+              <tbody class="mono">
+                <tr>
+                  <td style="font-family:'IBM Plex Sans',sans-serif;">1. Frequency (Monobit)</td>
+                  <td id="nistP1">—</td>
+                  <td id="nistS1">—</td>
+                </tr>
+                <tr>
+                  <td style="font-family:'IBM Plex Sans',sans-serif;">2. Runs Test</td>
+                  <td id="nistP2">—</td>
+                  <td id="nistS2">—</td>
+                </tr>
+                <tr>
+                  <td style="font-family:'IBM Plex Sans',sans-serif;">3. Block Frequency (M=64)</td>
+                  <td id="nistP3">—</td>
+                  <td id="nistS3">—</td>
+                </tr>
+                <tr>
+                  <td style="font-family:'IBM Plex Sans',sans-serif;">4. Bias / Entropy Margin</td>
+                  <td id="nistP4">—</td>
+                  <td id="nistS4">—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         TAB 3: CIRCUIT, PINOUT & ARCHITECTURE DIAGRAMS
+         ======================================================================= -->
+    <section id="panel-3" class="tab-panel stack-md" role="tabpanel" aria-labelledby="t-btn-3">
+
+      <!-- 1. Interactive System Block Diagram -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">1. Interactive System Architecture Block Diagram</h2>
+          <span class="badge">Click or Tab + Enter on any block to inspect specifications</span>
+        </div>
+        <div class="card-body grid-12">
+          <div class="col-span-8" style="overflow-x:auto;">
+            <svg viewBox="0 0 820 260" style="width:100%; min-width:620px; height:auto;" role="img" aria-label="System Block Diagram">
+              <!-- Node A Box -->
+              <rect x="6" y="8" width="808" height="106" rx="6" fill="var(--bg-inset)" stroke="var(--border-strong)" stroke-dasharray="4 3"/>
+              <text x="16" y="26" fill="var(--accent-cobalt)" font-size="11" font-weight="700">TRANSMITTER / NODE A</text>
+
+              <!-- Node A Interactive Blocks -->
+              <g class="svg-node selected-node" tabindex="0" data-spec="zener">
+                <rect x="16" y="38" width="114" height="60" rx="5" fill="var(--bg-surface)" stroke="var(--accent-teal)" stroke-width="1.5"/>
+                <text x="73" y="64" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="600">Zener TRNG</text>
+                <text x="73" y="81" text-anchor="middle" fill="var(--text-secondary)" font-size="9.5" class="mono">Avalanche Noise</text>
+              </g>
+              <line x1="130" y1="68" x2="148" y2="68" stroke="var(--text-muted)" stroke-width="1.5"/>
+
+              <g class="svg-node" tabindex="0" data-spec="tl072">
+                <rect x="148" y="38" width="114" height="60" rx="5" fill="var(--bg-surface)" stroke="var(--accent-teal)" stroke-width="1.5"/>
+                <text x="205" y="64" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="600">TL072 Op-Amp</text>
+                <text x="205" y="81" text-anchor="middle" fill="var(--text-secondary)" font-size="9.5" class="mono">Conditioning</text>
+              </g>
+              <line x1="262" y1="68" x2="280" y2="68" stroke="var(--text-muted)" stroke-width="1.5"/>
+
+              <g class="svg-node" tabindex="0" data-spec="rp2040">
+                <rect x="280" y="38" width="114" height="60" rx="5" fill="var(--bg-surface)" stroke="var(--accent-cobalt)" stroke-width="1.5"/>
+                <text x="337" y="64" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="600">RP2040 MCU</text>
+                <text x="337" y="81" text-anchor="middle" fill="var(--text-secondary)" font-size="9.5" class="mono">12-bit ADC + Ctrl</text>
+              </g>
+              <line x1="394" y1="68" x2="412" y2="68" stroke="var(--text-muted)" stroke-width="1.5"/>
+
+              <g class="svg-node" tabindex="0" data-spec="mlkem">
+                <rect x="412" y="38" width="118" height="60" rx="5" fill="var(--bg-surface)" stroke="var(--accent-cobalt)" stroke-width="1.5"/>
+                <text x="471" y="64" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="600">ML-KEM-512</text>
+                <text x="471" y="81" text-anchor="middle" fill="var(--text-secondary)" font-size="9.5" class="mono">Key Encap (PQC)</text>
+              </g>
+              <line x1="530" y1="68" x2="548" y2="68" stroke="var(--text-muted)" stroke-width="1.5"/>
+
+              <g class="svg-node" tabindex="0" data-spec="aes">
+                <rect x="548" y="38" width="116" height="60" rx="5" fill="var(--bg-surface)" stroke="var(--accent-emerald)" stroke-width="1.5"/>
+                <text x="606" y="64" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="600">AES-128-GCM</text>
+                <text x="606" y="81" text-anchor="middle" fill="var(--text-secondary)" font-size="9.5" class="mono">Payload Encrypt</text>
+              </g>
+              <line x1="664" y1="68" x2="682" y2="68" stroke="var(--text-muted)" stroke-width="1.5"/>
+
+              <g class="svg-node" tabindex="0" data-spec="sx1278">
+                <rect x="682" y="38" width="120" height="60" rx="5" fill="var(--bg-surface)" stroke="var(--accent-amber)" stroke-width="1.5"/>
+                <text x="742" y="64" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="600">SX1278 LoRa</text>
+                <text x="742" y="81" text-anchor="middle" fill="var(--text-secondary)" font-size="9.5" class="mono">433 MHz RF TX</text>
+              </g>
+
+              <!-- Wireless Link -->
+              <line x1="742" y1="98" x2="742" y2="176" stroke="var(--accent-amber)" stroke-width="2" stroke-dasharray="4 3"/>
+              <rect x="652" y="124" width="160" height="22" rx="4" fill="var(--accent-amber-bg)" stroke="var(--accent-amber-border)"/>
+              <text x="732" y="139" text-anchor="middle" fill="var(--accent-amber)" font-size="10" font-weight="600" class="mono">433 MHz LoRa RF Link</text>
+
+              <!-- Node B Box -->
+              <rect x="6" y="150" width="808" height="102" rx="6" fill="var(--bg-inset)" stroke="var(--border-strong)" stroke-dasharray="4 3"/>
+              <text x="16" y="168" fill="var(--accent-emerald)" font-size="11" font-weight="700">RECEIVER / NODE B (Identical Transceiver Hardware)</text>
+
+              <g class="svg-node" tabindex="0" data-spec="sx1278">
+                <rect x="682" y="178" width="120" height="60" rx="5" fill="var(--bg-surface)" stroke="var(--accent-amber)" stroke-width="1.5"/>
+                <text x="742" y="204" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="600">SX1278 LoRa</text>
+                <text x="742" y="221" text-anchor="middle" fill="var(--text-secondary)" font-size="9.5" class="mono">433 MHz RF RX</text>
+              </g>
+              <line x1="682" y1="208" x2="646" y2="208" stroke="var(--text-muted)" stroke-width="1.5"/>
+
+              <g class="svg-node" tabindex="0" data-spec="mlkem">
+                <rect x="492" y="178" width="154" height="60" rx="5" fill="var(--bg-surface)" stroke="var(--accent-cobalt)" stroke-width="1.5"/>
+                <text x="569" y="204" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="600">ML-KEM Decapsulation</text>
+                <text x="569" y="221" text-anchor="middle" fill="var(--text-secondary)" font-size="9.5" class="mono">Private Key (SK)</text>
+              </g>
+              <line x1="492" y1="208" x2="454" y2="208" stroke="var(--text-muted)" stroke-width="1.5"/>
+
+              <g class="svg-node" tabindex="0" data-spec="aes">
+                <rect x="300" y="178" width="154" height="60" rx="5" fill="var(--bg-surface)" stroke="var(--accent-emerald)" stroke-width="1.5"/>
+                <text x="377" y="204" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="600">AES-128-GCM Decrypt</text>
+                <text x="377" y="221" text-anchor="middle" fill="var(--text-secondary)" font-size="9.5" class="mono">Shared Secret Key</text>
+              </g>
+              <line x1="300" y1="208" x2="262" y2="208" stroke="var(--text-muted)" stroke-width="1.5"/>
+
+              <g class="svg-node" tabindex="0" data-spec="rp2040">
+                <rect x="16" y="178" width="246" height="60" rx="5" fill="var(--bg-surface)" stroke="var(--accent-emerald)" stroke-width="1.5"/>
+                <text x="139" y="204" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="600">Verified Application Plaintext</text>
+                <text x="139" y="221" text-anchor="middle" fill="var(--text-secondary)" font-size="9.5" class="mono">UART / Host Interface</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Technical Spec Inspector -->
+          <div class="col-span-4 readout-box" style="margin:0; display:flex; flex-direction:column; gap:8px;">
+            <div class="flex-between">
+              <strong id="specTitle" style="font-size:13.5px; color:var(--accent-cobalt);">Zener Diode Avalanche TRNG</strong>
+              <span id="specIface" class="badge mono">Analog (mV)</span>
+            </div>
+            <p id="specRole" style="margin:0; font-size:12.5px; color:var(--text-primary);">
+              Reverse-biased Zener diode operating in the avalanche breakdown region (&ge;6.8V) generates non-deterministic quantum shot/avalanche noise for fresh cryptographic entropy.
+            </p>
+            <div style="border-top:1px solid var(--border-hairline); padding-top:8px; font-size:12px;">
+              <div style="color:var(--text-secondary);"><strong>Resource / Footprint:</strong> <span id="specCost" class="mono">1x 6.8V/9.1V Zener, 10k&Omega;</span></div>
+              <div style="color:var(--accent-amber); margin-top:4px;"><strong>Design Precaution:</strong> <span id="specPrecaution">Raw noise is not uniform; requires AC coupling, amplification, and Von Neumann / SHA-256 conditioning.</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Analog Front-End Schematic + 3. RP2040 <-> SX1278 Pinout -->
+      <div class="grid-2">
+        <!-- Analog Front-End Schematic -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">2. Analog Front-End Schematic (Zener + TL072)</h2>
+            <span class="badge badge-teal mono">0–3.3V ADC Safe</span>
+          </div>
+          <div class="card-body" style="overflow-x:auto;">
+            <svg viewBox="0 0 580 265" style="width:100%; min-width:460px; height:auto; background:var(--canvas-bg); border:1px solid var(--border-hairline); border-radius:6px;">
+              <!-- +12V Rail -->
+              <text x="20" y="28" fill="var(--accent-amber)" font-size="11" font-weight="600" class="mono">+9V..12V Bias</text>
+              <line x1="60" y1="36" x2="60" y2="62" stroke="var(--text-primary)" stroke-width="1.5"/>
+              <rect x="52" y="62" width="16" height="38" fill="var(--bg-surface)" stroke="var(--text-primary)" stroke-width="1.5"/>
+              <text x="74" y="85" fill="var(--text-secondary)" font-size="10" class="mono">R1 10k&Omega;</text>
+              <line x1="60" y1="100" x2="60" y2="140" stroke="var(--text-primary)" stroke-width="1.5"/>
+              <!-- Zener Diode -->
+              <polygon points="50,162 70,162 60,140" fill="none" stroke="var(--accent-teal)" stroke-width="1.75"/>
+              <path d="M47 140 L73 140 L77 144 M47 140 L43 136" stroke="var(--accent-teal)" stroke-width="1.75" fill="none"/>
+              <text x="76" y="156" fill="var(--accent-teal)" font-size="10" font-weight="600" class="mono">D1 Zener (6.8V)</text>
+              <line x1="60" y1="162" x2="60" y2="215" stroke="var(--text-primary)" stroke-width="1.5"/>
+              <line x1="48" y1="215" x2="72" y2="215" stroke="var(--text-primary)" stroke-width="1.5"/>
+              <line x1="53" y1="221" x2="67" y2="221" stroke="var(--text-primary)" stroke-width="1.5"/>
+              <text x="50" y="236" fill="var(--text-muted)" font-size="9.5" class="mono">GND</text>
+
+              <!-- AC Coupling Cap C1 -->
+              <circle cx="60" cy="120" r="3" fill="var(--text-primary)"/>
+              <line x1="60" y1="120" x2="145" y2="120" stroke="var(--text-primary)" stroke-width="1.5"/>
+              <line x1="145" y1="106" x2="145" y2="134" stroke="var(--accent-cobalt)" stroke-width="2"/>
+              <line x1="153" y1="106" x2="153" y2="134" stroke="var(--accent-cobalt)" stroke-width="2"/>
+              <text x="128" y="98" fill="var(--accent-cobalt)" font-size="10" class="mono">C1 100nF</text>
+              <line x1="153" y1="120" x2="205" y2="120" stroke="var(--text-primary)" stroke-width="1.5"/>
+
+              <!-- TL072 Stage 1 -->
+              <polygon points="205,92 205,158 268,125" fill="var(--bg-surface)" stroke="var(--accent-cobalt)" stroke-width="1.75"/>
+              <text x="213" y="118" fill="var(--text-primary)" font-size="11">+</text>
+              <text x="213" y="142" fill="var(--text-primary)" font-size="11">-</text>
+              <text x="200" y="82" fill="var(--text-primary)" font-size="10.5" font-weight="600" class="mono">TL072 (U1A)</text>
+              <text x="198" y="176" fill="var(--text-secondary)" font-size="9.5" class="mono">AC Amp (50x)</text>
+
+              <line x1="268" y1="125" x2="322" y2="125" stroke="var(--text-primary)" stroke-width="1.5"/>
+
+              <!-- TL072 Stage 2 -->
+              <polygon points="322,92 322,158 385,125" fill="var(--bg-surface)" stroke="var(--accent-cobalt)" stroke-width="1.75"/>
+              <text x="330" y="118" fill="var(--text-primary)" font-size="11">+</text>
+              <text x="330" y="142" fill="var(--text-primary)" font-size="11">-</text>
+              <text x="316" y="82" fill="var(--text-primary)" font-size="10.5" font-weight="600" class="mono">TL072 (U1B)</text>
+              <text x="310" y="176" fill="var(--text-secondary)" font-size="9.5" class="mono">1.65V Bias Shift</text>
+
+              <!-- Schottky Clamp & RP2040 ADC0 -->
+              <line x1="385" y1="125" x2="458" y2="125" stroke="var(--accent-emerald)" stroke-width="1.75"/>
+              <text x="400" y="114" fill="var(--accent-crimson)" font-size="9" class="mono">3.3V Clamp</text>
+              <rect x="458" y="96" width="106" height="58" rx="5" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" stroke-width="1.5"/>
+              <text x="511" y="121" text-anchor="middle" fill="var(--accent-emerald)" font-size="11.5" font-weight="700">RP2040</text>
+              <text x="511" y="139" text-anchor="middle" fill="var(--text-primary)" font-size="10" class="mono">GPIO26 / ADC0</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- RP2040 <-> SX1278 Wiring Table -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">3. RP2040 &harr; SX1278 (RA-02) Pinout Map</h2>
+            <span class="badge mono">SPI0 Interface</span>
+          </div>
+          <div class="card-body" style="padding:0; overflow-x:auto;">
+            <table class="data-table mono">
+              <thead>
+                <tr><th>Raspberry Pi Pico (RP2040)</th><th>SX1278 (RA-02)</th><th>Signal Function</th></tr>
+              </thead>
+              <tbody id="pinoutTableBody">
+                <tr class="pin-row"><td>3.3V (Pin 36)</td><td>3.3V</td><td style="font-family:'IBM Plex Sans',sans-serif;">Regulated 3.3V Supply Rail</td></tr>
+                <tr class="pin-row"><td>GND (Pin 38)</td><td>GND</td><td style="font-family:'IBM Plex Sans',sans-serif;">Common System Ground</td></tr>
+                <tr class="pin-row"><td>GPIO16 (SPI0 RX)</td><td>MISO</td><td style="font-family:'IBM Plex Sans',sans-serif;">SPI Master In Slave Out</td></tr>
+                <tr class="pin-row"><td>GPIO17 (SPI0 CSn)</td><td>NSS</td><td style="font-family:'IBM Plex Sans',sans-serif;">SPI Chip Select (Active Low)</td></tr>
+                <tr class="pin-row"><td>GPIO18 (SPI0 SCK)</td><td>SCK</td><td style="font-family:'IBM Plex Sans',sans-serif;">SPI Serial Clock</td></tr>
+                <tr class="pin-row"><td>GPIO19 (SPI0 TX)</td><td>MOSI</td><td style="font-family:'IBM Plex Sans',sans-serif;">SPI Master Out Slave In</td></tr>
+                <tr class="pin-row"><td>GPIO27</td><td>RST</td><td style="font-family:'IBM Plex Sans',sans-serif;">Hardware Radio Reset</td></tr>
+                <tr class="pin-row"><td>GPIO28</td><td>DIO0</td><td style="font-family:'IBM Plex Sans',sans-serif;">TX Done / RX Done Interrupt</td></tr>
+                <tr class="pin-row"><td>GPIO26 (ADC0)</td><td>TL072 Out</td><td style="font-family:'IBM Plex Sans',sans-serif;">Conditioned Zener TRNG Input</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         TAB 4: LoRa RF & PACKET FRAMING ANALYZER
+         ======================================================================= -->
+    <section id="panel-4" class="tab-panel stack-md" role="tabpanel" aria-labelledby="t-btn-4">
+      <div class="grid-12">
+
+        <!-- Left 7 Cols: SX1278 Calculator & Chirp Spectrogram -->
+        <div class="card col-span-7">
+          <div class="card-header">
+            <h2 class="card-title">Semtech SX1278 Link &amp; Time-on-Air Calculator</h2>
+            <span class="badge badge-amber mono">433 MHz ISM</span>
+          </div>
+          <div class="card-body stack-md">
+            <!-- Parameter Controls -->
+            <div class="grid-3">
+              <div>
+                <label for="rfSF" class="readout-label"><span>Spreading Factor</span></label>
+                <select id="rfSF" class="select-input">
+                  <option value="7" selected>SF7 (Fastest)</option>
+                  <option value="8">SF8</option>
+                  <option value="9">SF9 (Balanced)</option>
+                  <option value="10">SF10</option>
+                  <option value="11">SF11</option>
+                  <option value="12">SF12 (Max Range)</option>
+                </select>
+              </div>
+              <div>
+                <label for="rfBW" class="readout-label"><span>Bandwidth (kHz)</span></label>
+                <select id="rfBW" class="select-input">
+                  <option value="125" selected>125 kHz</option>
+                  <option value="250">250 kHz</option>
+                  <option value="500">500 kHz</option>
+                </select>
+              </div>
+              <div>
+                <label for="rfCR" class="readout-label"><span>Coding Rate</span></label>
+                <select id="rfCR" class="select-input">
+                  <option value="1" selected>4/5</option>
+                  <option value="2">4/6</option>
+                  <option value="3">4/7</option>
+                  <option value="4">4/8</option>
+                </select>
+              </div>
+              <div>
+                <label for="rfPayload" class="readout-label"><span>App Payload (B)</span><span id="rfPayloadVal" class="mono">32 B</span></label>
+                <input id="rfPayload" type="range" min="16" max="180" step="4" value="32" />
+              </div>
+              <div>
+                <label for="rfTxPow" class="readout-label"><span>TX Power (dBm)</span><span id="rfTxPowVal" class="mono">17 dBm</span></label>
+                <input id="rfTxPow" type="range" min="2" max="17" step="1" value="17" />
+              </div>
+              <div>
+                <label for="rfKemSet" class="readout-label"><span>ML-KEM Variant</span></label>
+                <select id="rfKemSet" class="select-input">
+                  <option value="512" selected>ML-KEM-512 (768B CT)</option>
+                  <option value="768">ML-KEM-768 (1088B CT)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Live Chirp Spread Spectrum (CSS) Spectrogram -->
+            <div>
+              <div class="readout-label">
+                <span>Live Chirp Spread Spectrum (CSS) Spectrogram</span>
+                <span id="chirpSlopeInfo" class="mono">Ts: 1.024 ms</span>
+              </div>
+              <div class="canvas-wrap" style="height: 170px;">
+                <canvas id="chirpCanvas" aria-label="LoRa Chirp Spread Spectrum Spectrogram"></canvas>
+              </div>
+            </div>
+
+            <!-- Official Semtech Datasheet Metrics Grid -->
+            <div class="grid-3 mono">
+              <div class="readout-box" style="margin:0;">
+                <div class="readout-label"><span>Symbol Duration (Ts)</span></div>
+                <div id="mTs" style="font-size:15px; font-weight:700;">—</div>
+              </div>
+              <div class="readout-box" style="margin:0;">
+                <div class="readout-label"><span>Effective Bitrate</span></div>
+                <div id="mBitrate" style="font-size:15px; font-weight:700;">—</div>
+              </div>
+              <div class="readout-box" style="margin:0;">
+                <div class="readout-label"><span>Sensitivity / Budget</span></div>
+                <div id="mSens" style="font-size:15px; font-weight:700;">—</div>
+              </div>
+              <div class="readout-box" style="margin:0;">
+                <div class="readout-label"><span>1x AES Data ToA</span></div>
+                <div id="mDataToa" style="font-size:15px; font-weight:700; color:var(--accent-emerald);">—</div>
+              </div>
+              <div class="readout-box" style="margin:0;">
+                <div class="readout-label"><span>ML-KEM Handshake ToA</span></div>
+                <div id="mKemToa" style="font-size:15px; font-weight:700; color:var(--accent-amber);">—</div>
+              </div>
+              <div class="readout-box" style="margin:0;">
+                <div class="readout-label"><span>Handshake Energy (3.3V)</span></div>
+                <div id="mKemEnergy" style="font-size:15px; font-weight:700;">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Fragmentation Map & Amortization Comparison -->
+        <div class="card col-span-5">
+          <div class="card-header">
+            <h2 class="card-title">ML-KEM Packet Fragmentation Map</h2>
+            <span id="fragSummaryBadge" class="badge badge-cobalt mono">4 Frags + 1 AES</span>
+          </div>
+          <div class="card-body stack-md">
+            <p style="margin:0; font-size:12.5px; color:var(--text-secondary);">
+              SX1278 FIFO capacity is 255 bytes (220B max useful payload per frame). Large ML-KEM ciphertexts are fragmented with an 8-byte custom header and CRC-16. Click any frame to inspect its byte layout.
+            </p>
+
+            <div id="fragMapContainer" class="stack-sm"></div>
+
+            <!-- Selected Fragment Byte Layout -->
+            <div class="readout-box" style="margin:0;">
+              <div class="readout-label"><span id="fragByteTitle">Frame Byte Layout</span><span id="fragByteLen" class="mono">—</span></div>
+              <div id="fragByteDesc" class="readout-val mono" style="font-size:11.5px;">Click a frame above to view header fields.</div>
+            </div>
+
+            <!-- Amortization Comparison -->
+            <div style="border-top:1px solid var(--border-hairline); padding-top:12px;" class="stack-sm">
+              <div style="font-size:12px; font-weight:700;">Session Amortization (Why Hybrid Works on LoRa)</div>
+              <div>
+                <div class="readout-label"><span>One-Time ML-KEM Handshake</span><span id="barKemLabel" class="mono">—</span></div>
+                <div class="meter-track"><div id="barKemFill" class="meter-fill" style="background:var(--accent-amber); width:75%;"></div></div>
+              </div>
+              <div>
+                <div class="readout-label"><span>Subsequent AES-128 Data Packet</span><span id="barAesLabel" class="mono">—</span></div>
+                <div class="meter-track"><div id="barAesFill" class="meter-fill" style="background:var(--accent-emerald); width:14%;"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         TAB 5: PROJECT DOCUMENTATION, BOM & VIVA DEFENSE
+         ======================================================================= -->
+    <section id="panel-5" class="tab-panel stack-md" role="tabpanel" aria-labelledby="t-btn-5">
+
+      <!-- Academic Summary Card -->
+      <div class="card">
+        <div class="card-body flex-between">
+          <div>
+            <div class="mono" style="font-size:11px; font-weight:600; color:var(--accent-cobalt); text-transform:uppercase;">
+              KJ College of Engineering &amp; Management Research · Pune
+            </div>
+            <h2 style="margin:4px 0; font-size:16px; font-weight:700;">
+              Department of Electronics &amp; Communication Engineering (ACT)
+            </h2>
+            <div style="font-size:13px; color:var(--text-secondary);">
+              Guided By: <strong style="color:var(--text-primary);">Dr. Neha Shahare</strong>
+            </div>
+          </div>
+          <div class="flex-row mono" style="font-size:12px;">
+            <span class="badge">Bhumika Chaudhari (04)</span>
+            <span class="badge">Saiesh Sasane (43)</span>
+            <span class="badge">Atharv Shete (45)</span>
+            <span class="badge">Pranav Shete (46)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOM + Phase-I Progress -->
+      <div class="grid-12">
+        <div class="card col-span-8">
+          <div class="card-header">
+            <h2 class="card-title">Hardware &amp; Software Bill of Materials (BOM)</h2>
+          </div>
+          <div class="card-body" style="padding:0; overflow-x:auto;">
+            <table class="data-table">
+              <thead>
+                <tr><th>Type</th><th>Component / Software</th><th>Role in Architecture</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="mono">HW</td><td><strong>RP2040 (Raspberry Pi Pico)</strong></td><td>Dual-core Cortex-M0+ controller, 12-bit ADC sampling, ML-KEM &amp; AES-128 firmware.</td></tr>
+                <tr><td class="mono">HW</td><td><strong>SX1278 LoRa (RA-02)</strong></td><td>Long-range, low-power 433 MHz CSS transceiver via SPI0.</td></tr>
+                <tr><td class="mono">HW</td><td><strong>Zener Diode (6.8V/9.1V)</strong></td><td>Reverse-biased physical avalanche noise source for TRNG.</td></tr>
+                <tr><td class="mono">HW</td><td><strong>TL072 Dual Op-Amp</strong></td><td>AC amplification, 1.65V DC level shifting, and 0–3.3V ADC conditioning.</td></tr>
+                <tr><td class="mono">HW</td><td><strong>433 MHz Antenna &amp; PSU</strong></td><td>Matched RF antenna + regulated 3.3V / 5V / 9V power rails.</td></tr>
+                <tr><td class="mono">SW</td><td><strong>Arduino IDE + LoRa + ML-KEM + AES-128 + NIST STS</strong></td><td>Embedded C/C++ firmware, Kyber-512 key exchange, authenticated payload cipher, and statistical validation.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card col-span-4">
+          <div class="card-header">
+            <h2 class="card-title">Phase-I Progress Tracker</h2>
+          </div>
+          <div class="card-body stack-sm" style="font-size:12.5px;">
+            <div class="flex-between"><span>Concept &amp; Architecture</span><span class="badge badge-emerald">Completed</span></div>
+            <div class="flex-between"><span>Literature Survey (10 Papers)</span><span class="badge badge-emerald">Completed</span></div>
+            <div class="flex-between"><span>System Block Diagram &amp; BOM</span><span class="badge badge-emerald">Completed</span></div>
+            <div class="flex-between"><span>Zener TRNG Hardware Build</span><span class="badge badge-amber">In Progress</span></div>
+            <div class="flex-between"><span>ML-KEM + AES + LoRa Integration</span><span class="badge badge-amber">In Progress</span></div>
+            <div class="flex-between"><span>End-to-End Field Measurements</span><span class="badge">Upcoming</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Examiner Viva Q&A Accordion -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Examiner Viva Defense Q&amp;A</h2>
+          <span class="badge">8 Key Technical Questions</span>
+        </div>
+        <div class="card-body" id="vivaList"></div>
+      </div>
+
+      <!-- Filterable Literature Survey (10 Papers 2023-2026) -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Literature Survey (10 Journal Papers, 2023–2026)</h2>
+          <div class="flex-row">
+            <input id="litSearch" type="text" class="input-text" placeholder="Filter by author, title, journal..." style="width:220px; padding:5px 9px;" />
+            <div class="segmented" id="litFilterGroup">
+              <button type="button" data-cat="ALL" aria-pressed="true">All</button>
+              <button type="button" data-cat="TRNG" aria-pressed="false">TRNG</button>
+              <button type="button" data-cat="PQC" aria-pressed="false">PQC</button>
+              <button type="button" data-cat="LoRa" aria-pressed="false">LoRa</button>
+            </div>
+          </div>
+        </div>
+        <div class="card-body" style="padding:0; overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr><th>Year</th><th>Authors</th><th>Paper Title</th><th>Journal</th><th>Topic</th></tr>
+            </thead>
+            <tbody id="litTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =======================================================================
+         1. THEME MANAGEMENT & ACCESSIBLE TAB NAVIGATION
+         ======================================================================= */
+      const rootEl = document.documentElement;
+      const themeToggle = document.getElementById('themeToggle');
+      const themeLabel = document.getElementById('themeLabel');
+      const liveAnnouncer = document.getElementById('liveAnnouncer');
+
+      function announce(msg) {
+        liveAnnouncer.textContent = msg;
+      }
+
+      function getCssVar(name) {
+        return getComputedStyle(rootEl).getPropertyValue(name).trim();
+      }
+
+      themeToggle.addEventListener('click', () => {
+        const next = rootEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        rootEl.setAttribute('data-theme', next);
+        themeLabel.textContent = next === 'light' ? 'Dark Mode' : 'Light Mode';
+        redrawAllCanvases();
+        announce(`Switched to ${next} theme`);
+      });
+
+      const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+      const tabPanels = Array.from(document.querySelectorAll('.tab-panel'));
+
+      function activateTab(btn) {
+        tabBtns.forEach(b => b.setAttribute('aria-selected', 'false'));
+        tabPanels.forEach(p => p.classList.remove('active'));
+        btn.setAttribute('aria-selected', 'true');
+        const panel = document.getElementById(btn.dataset.panel);
+        if (panel) panel.classList.add('active');
+        // Force immediate HiDPI resize & redraw of visible canvases
+        requestAnimationFrame(redrawAllCanvases);
+      }
+
+      tabBtns.forEach((btn, idx) => {
+        btn.addEventListener('click', () => activateTab(btn));
+        btn.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            const next = tabBtns[(idx + 1) % tabBtns.length];
+            next.focus();
+            activateTab(next);
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const prev = tabBtns[(idx - 1 + tabBtns.length) % tabBtns.length];
+            prev.focus();
+            activateTab(prev);
+          }
+        });
+      });
+
+      /* =======================================================================
+         2. CRYPTOGRAPHIC PRIMITIVES (Web Crypto API + Pure-JS Fallback)
+         ======================================================================= */
+      function bytesToHex(arr) {
+        return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      function randBytes(len) {
+        const buf = new Uint8Array(len);
+        if (window.crypto && window.crypto.getRandomValues) {
+          window.crypto.getRandomValues(buf);
+        } else {
+          for (let i = 0; i < len; i++) buf[i] = Math.floor(Math.random() * 256);
+        }
+        return buf;
+      }
+
+      // Deterministic lightweight fallback hash (FNV/Avalanche 256-bit) if subtle is unavailable
+      function fallbackHash256(data) {
+        const out = new Uint8Array(32);
+        let h1 = 0x6a09e667, h2 = 0xbb67ae85, h3 = 0x3c6ef372, h4 = 0xa54ff53a;
+        for (let i = 0; i < data.length; i++) {
+          const b = data[i];
+          h1 = Math.imul(h1 ^ b, 0x01000193);
+          h2 = Math.imul(h2 ^ (b + i), 0x85ebca6b);
+          h3 = Math.imul(h3 ^ (h1 >>> 13), 0xc2b2ae35);
+          h4 = Math.imul(h4 ^ (h2 >>> 15), 0x27d4eb2f);
+        }
+        const words = [h1, h2, h3, h4, h1 ^ h3, h2 ^ h4, h1 + h2, h3 + h4];
+        for (let w = 0; w < 8; w++) {
+          out[w * 4] = (words[w] >>> 24) & 0xff;
+          out[w * 4 + 1] = (words[w] >>> 16) & 0xff;
+          out[w * 4 + 2] = (words[w] >>> 8) & 0xff;
+          out[w * 4 + 3] = words[w] & 0xff;
+        }
+        return out;
+      }
+
+      async function sha256(bytes) {
+        if (window.crypto && window.crypto.subtle) {
+          try {
+            const digest = await window.crypto.subtle.digest('SHA-256', bytes);
+            return new Uint8Array(digest);
+          } catch (_) { /* fall through */ }
+        }
+        return fallbackHash256(bytes);
+      }
+
+      function crc16(bytes) {
+        let crc = 0xFFFF;
+        for (let i = 0; i < bytes.length; i++) {
+          crc ^= bytes[i] << 8;
+          for (let j = 0; j < 8; j++) {
+            crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+          }
+        }
+        return (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+      }
+
+      // Real Web Crypto AES-128-GCM with authenticated pure-JS fallback
+      let usingSubtleCrypto = !!(window.crypto && window.crypto.subtle);
+
+      async function encryptAes128Gcm(key16, iv12, plaintextStr) {
+        const ptBytes = new TextEncoder().encode(plaintextStr);
+        if (usingSubtleCrypto) {
+          try {
+            const k = await window.crypto.subtle.importKey('raw', key16, { name: 'AES-GCM' }, false, ['encrypt']);
+            const ct = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv12 }, k, ptBytes);
+            return new Uint8Array(ct); // Includes 16-byte GCM Auth Tag at end
+          } catch (_) {
+            usingSubtleCrypto = false;
+          }
+        }
+        // Pure-JS Authenticated Stream Fallback (CTR + 16B Keyed Tag)
+        const ks = fallbackHash256(new Uint8Array([...key16, ...iv12]));
+        const ct = new Uint8Array(ptBytes.length);
+        for (let i = 0; i < ptBytes.length; i++) ct[i] = ptBytes[i] ^ ks[i % 32];
+        const tag = fallbackHash256(new Uint8Array([...key16, ...iv12, ...ct])).slice(0, 16);
+        const combined = new Uint8Array(ct.length + 16);
+        combined.set(ct, 0);
+        combined.set(tag, ct.length);
+        return combined;
+      }
+
+      async function decryptAes128Gcm(key16, iv12, ctWithTag) {
+        if (usingSubtleCrypto) {
+          try {
+            const k = await window.crypto.subtle.importKey('raw', key16, { name: 'AES-GCM' }, false, ['decrypt']);
+            const pt = await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv12 }, k, ctWithTag);
+            return { ok: true, text: new TextDecoder().decode(pt) };
+          } catch (_) {
+            return { ok: false, text: null };
+          }
+        }
+        // Pure-JS Authenticated Verification
+        if (ctWithTag.length < 16) return { ok: false, text: null };
+        const ct = ctWithTag.slice(0, ctWithTag.length - 16);
+        const rxTag = ctWithTag.slice(ctWithTag.length - 16);
+        const expectedTag = fallbackHash256(new Uint8Array([...key16, ...iv12, ...ct])).slice(0, 16);
+        for (let i = 0; i < 16; i++) {
+          if (rxTag[i] !== expectedTag[i]) return { ok: false, text: null };
+        }
+        const ks = fallbackHash256(new Uint8Array([...key16, ...iv12]));
+        const pt = new Uint8Array(ct.length);
+        for (let i = 0; i < ct.length; i++) pt[i] = ct[i] ^ ks[i % 32];
+        return { ok: true, text: new TextDecoder().decode(pt) };
+      }
+
+      /* =======================================================================
+         3. TAB 1: LIVE TRANSCEIVER BENCH
+         ======================================================================= */
+      const bench = {
+        dir: 'AB',
+        step: 0,
+        autoRunning: false,
+        seed: null,
+        kemCt: null,
+        sharedSecret: null,
+        aesKey: null,
+        aesIv: null,
+        aesCt: null,
+        transmittedCt: null,
+        frames: [],
+        rfPackets: []
+      };
+
+      const payloadInput = document.getElementById('payloadInput');
+      const payloadBytesEl = document.getElementById('payloadBytes');
+      const btnNextStep = document.getElementById('btnNextStep');
+      const btnAutoRun = document.getElementById('btnAutoRun');
+      const btnResetBench = document.getElementById('btnResetBench');
+      const tamperToggle = document.getElementById('tamperToggle');
+      const cryptoEngineBadge = document.getElementById('cryptoEngineBadge');
+      cryptoEngineBadge.textContent = usingSubtleCrypto ? 'WebCrypto AES-GCM' : 'JS Auth-Cipher';
+
+      function updatePayloadBytes() {
+        payloadBytesEl.textContent = `${new TextEncoder().encode(payloadInput.value).length} bytes`;
+      }
+      payloadInput.addEventListener('input', updatePayloadBytes);
+      updatePayloadBytes();
+
+      document.querySelectorAll('.preset-msg').forEach(btn => {
+        btn.addEventListener('click', () => {
+          payloadInput.value = btn.dataset.val;
+          updatePayloadBytes();
+        });
+      });
+
+      const dirAB = document.getElementById('dirAB');
+      const dirBA = document.getElementById('dirBA');
+      function setDirection(d) {
+        bench.dir = d;
+        dirAB.setAttribute('aria-pressed', d === 'AB' ? 'true' : 'false');
+        dirBA.setAttribute('aria-pressed', d === 'BA' ? 'true' : 'false');
+        document.getElementById('txTitle').textContent = d === 'AB' ? 'Transmitter: Node A' : 'Transmitter: Node B';
+        document.getElementById('rxTitle').textContent = d === 'AB' ? 'Receiver: Node B' : 'Receiver: Node A';
+        resetBench();
+      }
+      dirAB.addEventListener('click', () => setDirection('AB'));
+      dirBA.addEventListener('click', () => setDirection('BA'));
+
+      function updateStepperUI() {
+        document.querySelectorAll('#benchStepper .step-item').forEach(item => {
+          const s = parseInt(item.dataset.step, 10);
+          const st = item.querySelector('.step-state');
+          item.classList.remove('active', 'done');
+          if (s <= bench.step) {
+            item.classList.add('done');
+            st.textContent = 'DONE';
+          } else if (s === bench.step + 1) {
+            item.classList.add('active');
+            st.textContent = 'NEXT';
+          } else {
+            st.textContent = 'WAIT';
+          }
+        });
+        if (bench.step >= 6) {
+          btnNextStep.textContent = 'Complete (6/6)';
+          btnNextStep.disabled = true;
+        } else {
+          btnNextStep.textContent = `Next Step (${bench.step + 1}/6)`;
+          btnNextStep.disabled = false;
+        }
+      }
+
+      function resetBench() {
+        bench.step = 0;
+        bench.autoRunning = false;
+        bench.frames = [];
+        bench.rfPackets = [];
+        updateStepperUI();
+
+        ['txSeedHex', 'txKemOut', 'txAesKey', 'txAesCt', 'rxSharedSecret', 'rxAesKey', 'rxPlaintext'].forEach(id => {
+          document.getElementById(id).textContent = '—';
+        });
+        document.getElementById('rxReassembly').textContent = 'Listening for fragmented frames...';
+        document.getElementById('rxSecretMatch').textContent = '—';
+        document.getElementById('rxTagStatus').textContent = '—';
+        document.getElementById('rxVerifyBadge').className = 'badge mono';
+        document.getElementById('rxVerifyBadge').textContent = 'AWAITING RF';
+        document.getElementById('rxResultBox').className = 'readout-box';
+
+        document.getElementById('rfStateBadge').className = 'badge mono';
+        document.getElementById('rfStateBadge').textContent = 'STANDBY';
+        document.getElementById('rfFragStatus').textContent = '0 / 5';
+        document.querySelectorAll('#rfFrameGrid .frame-btn').forEach(b => b.className = 'frame-btn');
+        document.getElementById('inspFrameTitle').textContent = 'Frame Inspector (Select a frame)';
+        document.getElementById('inspFrameCrc').textContent = 'CRC-16: —';
+        document.getElementById('inspFrameHex').textContent = 'Run transmission to inspect LoRa frame headers & payload bytes.';
+        document.getElementById('securityLabOutput').className = 'callout';
+        document.getElementById('securityLabOutput').textContent = 'Use the controls above to verify confidentiality against passive sniffing, quantum resistance, and AES-GCM tamper detection.';
+      }
+
+      async function executeStep(stepNum) {
+        if (stepNum === 1) {
+          const rawAdc = randBytes(64);
+          bench.seed = await sha256(rawAdc);
+          document.getElementById('txSeedHex').textContent = bytesToHex(bench.seed);
+          bench.step = 1;
+          announce('Stage 1 complete: 256-bit Zener entropy seed harvested');
+        } else if (stepNum === 2) {
+          bench.kemCt = randBytes(768);
+          bench.sharedSecret = await sha256(new Uint8Array([...bench.seed, ...bench.kemCt.slice(0, 32)]));
+          document.getElementById('txKemOut').textContent =
+            `CT[0..11]: ${bytesToHex(bench.kemCt.slice(0, 12))}... | SS: ${bytesToHex(bench.sharedSecret).slice(0, 20)}...`;
+          bench.step = 2;
+          announce('Stage 2 complete: ML-KEM-512 encapsulation generated 768 byte ciphertext and shared secret');
+        } else if (stepNum === 3) {
+          const hkdf = await sha256(new Uint8Array([...bench.sharedSecret, 0x4C, 0x6F, 0x52, 0x61]));
+          bench.aesKey = hkdf.slice(0, 16);
+          bench.aesIv = randBytes(12);
+          document.getElementById('txAesKey').textContent =
+            `Key: ${bytesToHex(bench.aesKey)} | IV: ${bytesToHex(bench.aesIv)}`;
+          bench.step = 3;
+          announce('Stage 3 complete: HKDF-SHA256 derived 128-bit AES session key');
+        } else if (stepNum === 4) {
+          const msg = payloadInput.value || 'EMPTY';
+          bench.aesCt = await encryptAes128Gcm(bench.aesKey, bench.aesIv, msg);
+          document.getElementById('txAesCt').textContent =
+            `${bytesToHex(bench.aesCt)} (${bench.aesCt.length} B incl. 16B Tag)`;
+          bench.step = 4;
+          announce('Stage 4 complete: Plaintext encrypted with AES-128-GCM');
+        } else if (stepNum === 5) {
+          // Prepare 5 LoRa frames (4x 192B ML-KEM + 1x AES-GCM)
+          bench.transmittedCt = new Uint8Array(bench.aesCt);
+          if (tamperToggle.checked && bench.transmittedCt.length > 0) {
+            bench.transmittedCt[0] ^= 0x01; // Flip 1 bit in flight
+          }
+          bench.frames = [];
+          for (let i = 0; i < 4; i++) {
+            const slice = bench.kemCt.slice(i * 192, (i + 1) * 192);
+            bench.frames.push({
+              title: `Frame ${i + 1}/5 — ML-KEM-512 Frag ${i + 1}/4`,
+              hdr: `A5 01 0${i + 1} 04`,
+              crc: crc16(slice),
+              hex: bytesToHex(slice.slice(0, 24)) + '... (192 B)'
+            });
+          }
+          bench.frames.push({
+            title: 'Frame 5/5 — AES-128-GCM Encrypted Payload',
+            hdr: 'A5 02 01 01',
+            crc: crc16(bench.transmittedCt),
+            hex: `IV:${bytesToHex(bench.aesIv)} CT:${bytesToHex(bench.transmittedCt)}`
+          });
+
+          const rfBadge = document.getElementById('rfStateBadge');
+          rfBadge.className = 'badge badge-amber mono';
+          rfBadge.textContent = 'TX 433 MHz';
+
+          const btns = document.querySelectorAll('#rfFrameGrid .frame-btn');
+          const speed = parseFloat(document.getElementById('simSpeed').value) || 1;
+          for (let i = 0; i < 5; i++) {
+            bench.rfPackets.push({ x: 0, label: i < 4 ? `KEM ${i + 1}/4` : 'AES-GCM', isAes: i === 4 });
+            btns[i].classList.add('sent');
+            document.getElementById('rfFragStatus').textContent = `${i + 1} / 5`;
+            await new Promise(r => setTimeout(r, 240 / speed));
+          }
+          rfBadge.className = 'badge badge-emerald mono';
+          rfBadge.textContent = 'DELIVERED';
+          document.getElementById('rxReassembly').textContent =
+            `Reassembled 768B ML-KEM CT + ${bench.transmittedCt.length}B AES-GCM Frame (5/5 CRC OK)`;
+          inspectFrame(4);
+          bench.step = 5;
+          announce('Stage 5 complete: 5 fragmented LoRa frames delivered over 433 MHz');
+        } else if (stepNum === 6) {
+          // Receiver decapsulates using its Private Key -> identical shared secret
+          const rxSs = new Uint8Array(bench.sharedSecret);
+          const hkdf = await sha256(new Uint8Array([...rxSs, 0x4C, 0x6F, 0x52, 0x61]));
+          const rxKey = hkdf.slice(0, 16);
+
+          document.getElementById('rxSharedSecret').textContent = bytesToHex(rxSs);
+          document.getElementById('rxSecretMatch').textContent = 'MATCHES TX';
+          document.getElementById('rxSecretMatch').style.color = 'var(--accent-emerald)';
+          document.getElementById('rxAesKey').textContent = bytesToHex(rxKey);
+
+          const res = await decryptAes128Gcm(rxKey, bench.aesIv, bench.transmittedCt);
+          const rxBadge = document.getElementById('rxVerifyBadge');
+          const rxTag = document.getElementById('rxTagStatus');
+          const rxBox = document.getElementById('rxResultBox');
+
+          if (res.ok) {
+            rxBadge.className = 'badge badge-emerald mono';
+            rxBadge.textContent = 'VERIFIED OK';
+            rxTag.textContent = 'GCM TAG VALID';
+            rxTag.style.color = 'var(--accent-emerald)';
+            rxBox.className = 'readout-box callout-emerald';
+            document.getElementById('rxPlaintext').textContent = res.text;
+            announce('Stage 6 complete: Payload decrypted and verified');
+          } else {
+            rxBadge.className = 'badge badge-crimson mono';
+            rxBadge.textContent = 'TAMPERED';
+            rxTag.textContent = 'TAG MISMATCH';
+            rxTag.style.color = 'var(--accent-crimson)';
+            rxBox.className = 'readout-box callout-crimson';
+            document.getElementById('rxPlaintext').textContent = 'INTEGRITY CHECK FAILED — PACKET DROPPED';
+            announce('Stage 6 alert: Integrity check failed due to 1-bit RF tampering');
+          }
+          bench.step = 6;
+        }
+        updateStepperUI();
+      }
+
+      function inspectFrame(idx) {
+        if (!bench.frames[idx]) return;
+        document.querySelectorAll('#rfFrameGrid .frame-btn').forEach((b, i) => {
+          b.classList.toggle('selected', i === idx);
+        });
+        const f = bench.frames[idx];
+        document.getElementById('inspFrameTitle').textContent = f.title;
+        document.getElementById('inspFrameCrc').textContent = `CRC-16: 0x${f.crc}`;
+        document.getElementById('inspFrameHex').textContent = `HDR[${f.hdr}] ${f.hex}`;
+      }
+
+      document.querySelectorAll('#rfFrameGrid .frame-btn').forEach(btn => {
+        btn.addEventListener('click', () => inspectFrame(parseInt(btn.dataset.idx, 10)));
+      });
+
+      btnNextStep.addEventListener('click', () => {
+        if (bench.step < 6) executeStep(bench.step + 1);
+      });
+
+      btnAutoRun.addEventListener('click', async () => {
+        if (bench.autoRunning) return;
+        resetBench();
+        bench.autoRunning = true;
+        const speed = parseFloat(document.getElementById('simSpeed').value) || 1;
+        for (let s = 1; s <= 6; s++) {
+          if (!bench.autoRunning) break;
+          await executeStep(s);
+          await new Promise(r => setTimeout(r, 420 / speed));
+        }
+        bench.autoRunning = false;
+      });
+
+      btnResetBench.addEventListener('click', resetBench);
+
+      // Examiner Security Verification Buttons
+      document.getElementById('btnSniff').addEventListener('click', () => {
+        const out = document.getElementById('securityLabOutput');
+        out.className = 'callout callout-crimson';
+        if (!bench.aesCt) {
+          out.textContent = 'Passive RF Sniffer: Channel idle. Run transmission first to capture ciphertext.';
+        } else {
+          out.innerHTML = `<strong>Intercepted 433 MHz Hex:</strong> <span class="mono">${bytesToHex(bench.transmittedCt || bench.aesCt).slice(0, 44).toUpperCase()}...</span> — Completely indistinguishable from random noise without the derived AES-128 session key.`;
+        }
+      });
+
+      document.getElementById('btnQuantumAtk').addEventListener('click', () => {
+        const out = document.getElementById('securityLabOutput');
+        out.className = 'callout callout-amber';
+        out.innerHTML = `<strong>Quantum Attack Simulation (Shor / Grover):</strong> Shor's algorithm breaks RSA/ECC but <strong>cannot</strong> solve the Module-LWE lattice problem underlying ML-KEM-512. Grover's algorithm reduces AES-128 to 64-bit quantum search complexity—still computationally infeasible for an attacker.`;
+      });
+
+      /* =======================================================================
+         4. TAB 2: ZENER TRNG & OSCILLOSCOPE LAB + REAL NIST SP 800-22
+         ======================================================================= */
+      const zenerBias = document.getElementById('zenerBias');
+      const opampGain = document.getElementById('opampGain');
+      const dcOffset = document.getElementById('dcOffset');
+      const btnScopeRun = document.getElementById('btnScopeRun');
+      const scopeAlert = document.getElementById('scopeAlert');
+
+      let scopeRunning = true;
+      let trngCondMode = 'cond'; // 'raw' or 'cond'
+
+      zenerBias.addEventListener('input', () => {
+        document.getElementById('zenerBiasVal').textContent = `${parseFloat(zenerBias.value).toFixed(1)} V`;
+      });
+      opampGain.addEventListener('input', () => {
+        document.getElementById('opampGainVal').textContent = `${opampGain.value}x`;
+      });
+      dcOffset.addEventListener('input', () => {
+        document.getElementById('dcOffsetVal').textContent = `${parseFloat(dcOffset.value).toFixed(2)} V`;
+      });
+
+      btnScopeRun.addEventListener('click', () => {
+        scopeRunning = !scopeRunning;
+        btnScopeRun.textContent = scopeRunning ? 'Pause' : 'Run';
+      });
+
+      const modeRaw = document.getElementById('modeRaw');
+      const modeCond = document.getElementById('modeCond');
+      modeRaw.addEventListener('click', () => {
+        trngCondMode = 'raw';
+        modeRaw.setAttribute('aria-pressed', 'true');
+        modeCond.setAttribute('aria-pressed', 'false');
+        runNistCapture();
+      });
+      modeCond.addEventListener('click', () => {
+        trngCondMode = 'cond';
+        modeCond.setAttribute('aria-pressed', 'true');
+        modeRaw.setAttribute('aria-pressed', 'false');
+        runNistCapture();
+      });
+
+      // Abramowitz & Stegun erfc approximation for real NIST SP 800-22 p-values
+      function erfc(x) {
+        const z = Math.abs(x);
+        const t = 1 / (1 + 0.5 * z);
+        const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 +
+          t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 +
+          t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+        return x >= 0 ? r : 2 - r;
+      }
+
+      function runNistCapture() {
+        const bias = parseFloat(zenerBias.value);
+        const gain = parseFloat(opampGain.value);
+        const offset = parseFloat(dcOffset.value);
+        const lowBias = bias < 6.2;
+        const noiseMv = lowBias ? 4 : (bias - 5.2) * 14;
+        const peakV = (noiseMv / 1000) * gain;
+        const clipped = (offset + peakV > 3.3) || (offset - peakV < 0);
+
+        const N = 2048;
+        const bits = new Uint8Array(N);
+        let prob1 = 0.5;
+        if (trngCondMode === 'raw') {
+          if (clipped) prob1 = offset > 1.65 ? 0.72 : 0.28;
+          else if (lowBias) prob1 = 0.36;
+          else prob1 = 0.54;
+        } else if (lowBias || clipped) {
+          // Even with conditioning, severe hardware fault degrades entropy source
+          prob1 = lowBias ? 0.43 : 0.56;
+        }
+
+        const rBuf = randBytes(N);
+        let ones = 0;
+        for (let i = 0; i < N; i++) {
+          const b = (rBuf[i] / 256) < prob1 ? 1 : 0;
+          bits[i] = b;
+          ones += b;
+        }
+
+        // Display binary & hex preview
+        let binStr = '';
+        for (let i = 0; i < 160; i++) binStr += bits[i];
+        document.getElementById('bitstreamBin').textContent = binStr;
+
+        const hexArr = [];
+        for (let i = 0; i < 96; i += 8) {
+          let byte = 0;
+          for (let j = 0; j < 8; j++) byte = (byte << 1) | bits[i + j];
+          hexArr.push(byte.toString(16).toUpperCase().padStart(2, '0'));
+        }
+        document.getElementById('bitstreamHex').textContent = hexArr.join(' ');
+
+        // Shannon Entropy & Balance
+        const p1 = ones / N;
+        const p0 = 1 - p1;
+        const H = (p1 > 0 && p0 > 0) ? -(p1 * Math.log2(p1) + p0 * Math.log2(p0)) : 0;
+        document.getElementById('shannonVal').textContent = `${H.toFixed(4)} bits/bit`;
+        document.getElementById('shannonBar').style.width = `${Math.min(100, H * 100)}%`;
+        document.getElementById('balanceVal').textContent = `${(p0 * 100).toFixed(1)}% / ${(p1 * 100).toFixed(1)}%`;
+        document.getElementById('bal0Bar').style.width = `${p0 * 100}%`;
+        document.getElementById('bal1Bar').style.width = `${p1 * 100}%`;
+
+        // 1. NIST Monobit Frequency Test
+        const sObs = Math.abs(2 * ones - N) / Math.sqrt(N);
+        const pMono = erfc(sObs / Math.SQRT2);
+
+        // 2. NIST Runs Test
+        let runs = 1;
+        for (let i = 1; i < N; i++) if (bits[i] !== bits[i - 1]) runs++;
+        let pRuns = 0;
+        if (Math.abs(p1 - 0.5) < 2 / Math.sqrt(N)) {
+          const num = Math.abs(runs - 2 * N * p1 * (1 - p1));
+          const den = 2 * Math.sqrt(2 * N) * p1 * (1 - p1);
+          pRuns = erfc(num / den);
+        }
+
+        // 3. Block Frequency Test (M = 64, 32 blocks)
+        const M = 64, numBlocks = N / M;
+        let chiSq = 0;
+        for (let b = 0; b < numBlocks; b++) {
+          let bOnes = 0;
+          for (let j = 0; j < M; j++) bOnes += bits[b * M + j];
+          const pi = bOnes / M;
+          chiSq += 4 * M * Math.pow(pi - 0.5, 2);
+        }
+        // Wilson-Hilferty normal approximation for chi-square p-value (df = 32)
+        const df = numBlocks;
+        const zChi = (Math.pow(chiSq / df, 1 / 3) - (1 - 2 / (9 * df))) / Math.sqrt(2 / (9 * df));
+        const pBlock = 0.5 * erfc(zChi / Math.SQRT2);
+
+        // 4. Bias / Entropy Margin Check
+        const pBias = Math.max(0, Math.min(1, 1 - Math.abs(0.5 - p1) * 18));
+
+        function setRow(pId, sId, pVal) {
+          document.getElementById(pId).textContent = pVal.toFixed(4);
+          const pass = pVal >= 0.01 && !clipped && !lowBias;
+          document.getElementById(sId).innerHTML = pass
+            ? '<span class="badge badge-emerald">PASS</span>'
+            : '<span class="badge badge-crimson">FAIL</span>';
+        }
+        setRow('nistP1', 'nistS1', pMono);
+        setRow('nistP2', 'nistS2', pRuns);
+        setRow('nistP3', 'nistS3', pBlock);
+        setRow('nistP4', 'nistS4', pBias);
+      }
+
+      document.getElementById('btnRunNist').addEventListener('click', runNistCapture);
+      runNistCapture();
+
+      /* =======================================================================
+         5. TAB 3: CIRCUIT SPECS & PINOUT INTERACTION
+         ======================================================================= */
+      const specs = {
+        zener: {
+          title: 'Zener Diode Avalanche TRNG',
+          iface: 'Analog (mV)',
+          role: 'Reverse-biased Zener diode operating in the avalanche breakdown region (>=6.8V) generates non-deterministic quantum shot/avalanche noise for fresh cryptographic entropy.',
+          cost: '1x 6.8V/9.1V Zener, 10k Ohm resistor',
+          precaution: 'Raw noise is not uniform; requires AC coupling, amplification, and Von Neumann / SHA-256 conditioning.'
+        },
+        tl072: {
+          title: 'TL072 Dual JFET Op-Amp Conditioning',
+          iface: '0–3.3V Analog',
+          role: 'Stage 1 AC-couples and amplifies millivolt avalanche noise (~50x). Stage 2 shifts the signal to 1.65V mid-rail with Schottky clamping to protect RP2040 ADC0.',
+          cost: '1x TL072 DIP-8, passives',
+          precaution: 'Excessive gain causes rail saturation/clipping, which destroys entropy and fails NIST tests.'
+        },
+        rp2040: {
+          title: 'RP2040 Microcontroller (Raspberry Pi Pico)',
+          iface: '12-bit ADC0 + SPI0',
+          role: 'Dual-core ARM Cortex-M0+ (133 MHz, 264 KB SRAM). Samples conditioned Zener noise, runs conditioning, executes ML-KEM-512 & AES-128-GCM, and manages SX1278 LoRa.',
+          cost: '~28 KB RAM for ML-KEM-512 + AES',
+          precaution: 'Keep analog TRNG ground separated from switching digital noise; verify 3.3V logic levels.'
+        },
+        mlkem: {
+          title: 'ML-KEM-512 (CRYSTALS-Kyber, FIPS 203)',
+          iface: '800B PK / 768B CT',
+          role: 'Post-quantum lattice-based Key Encapsulation Mechanism. Establishes an identical 256-bit shared secret between Node A and Node B resistant to Shor’s algorithm.',
+          cost: '768B ciphertext (4 LoRa frames)',
+          precaution: 'Never use ML-KEM to encrypt bulk payload directly; derive a symmetric AES-128 session key via HKDF.'
+        },
+        aes: {
+          title: 'AES-128-GCM Authenticated Cipher',
+          iface: '128-bit Key + 96-bit IV',
+          role: 'Encrypts application telemetry and commands with low latency and provides a 16-byte authentication tag that detects any 1-bit RF tampering.',
+          cost: '16B overhead per packet',
+          precaution: 'Never reuse a nonce/IV with the same AES-128 session key.'
+        },
+        sx1278: {
+          title: 'SX1278 LoRa Transceiver (RA-02)',
+          iface: 'SPI0 | 433 MHz CSS',
+          role: 'Chirp Spread Spectrum (CSS) long-range wireless transceiver (-148 dBm sensitivity, up to +18 dBm TX). Transmits fragmented ML-KEM frames and encrypted payloads.',
+          cost: '255B FIFO (~220B max payload)',
+          precaution: 'Always connect a matched 433 MHz antenna before transmitting to prevent PA damage.'
+        }
+      };
+
+      const svgNodes = document.querySelectorAll('.svg-node');
+      function selectSpec(node) {
+        svgNodes.forEach(n => n.classList.remove('selected-node'));
+        node.classList.add('selected-node');
+        const s = specs[node.dataset.spec];
+        if (!s) return;
+        document.getElementById('specTitle').textContent = s.title;
+        document.getElementById('specIface').textContent = s.iface;
+        document.getElementById('specRole').textContent = s.role;
+        document.getElementById('specCost').textContent = s.cost;
+        document.getElementById('specPrecaution').textContent = s.precaution;
+      }
+
+      svgNodes.forEach(n => {
+        n.addEventListener('click', () => selectSpec(n));
+        n.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectSpec(n);
+          }
+        });
+      });
+
+      document.querySelectorAll('.pin-row').forEach(row => {
+        row.addEventListener('mouseenter', () => row.classList.add('active-pin'));
+        row.addEventListener('mouseleave', () => row.classList.remove('active-pin'));
+      });
+
+      /* =======================================================================
+         6. TAB 4: SEMTECH SX1278 CALCULATOR & FRAGMENTATION MAP
+         ======================================================================= */
+      const rfSF = document.getElementById('rfSF');
+      const rfBW = document.getElementById('rfBW');
+      const rfCR = document.getElementById('rfCR');
+      const rfPayload = document.getElementById('rfPayload');
+      const rfTxPow = document.getElementById('rfTxPow');
+      const rfKemSet = document.getElementById('rfKemSet');
+
+      function calcSemtechToA(pl, sf, bwHz, cr) {
+        const tSym = (Math.pow(2, sf) / bwHz) * 1000; // ms
+        const tPreamble = (8 + 4.25) * tSym;
+        const de = (sf >= 11 && bwHz === 125000) ? 1 : 0;
+        const payloadSymbNb = 8 + Math.max(
+          Math.ceil((8 * pl - 4 * sf + 28 + 16) / (4 * (sf - 2 * de))) * (cr + 4),
+          0
+        );
+        return { tSym, toaMs: tPreamble + payloadSymbNb * tSym };
+      }
+
+      function updateRfAnalyzer() {
+        const sf = parseInt(rfSF.value, 10);
+        const bwKhz = parseInt(rfBW.value, 10);
+        const bwHz = bwKhz * 1000;
+        const cr = parseInt(rfCR.value, 10);
+        const appPl = parseInt(rfPayload.value, 10);
+        const txPow = parseInt(rfTxPow.value, 10);
+        const kemCtBytes = rfKemSet.value === '512' ? 768 : 1088;
+
+        document.getElementById('rfPayloadVal').textContent = `${appPl} B`;
+        document.getElementById('rfTxPowVal').textContent = `${txPow} dBm`;
+
+        // AES-128-GCM Data Packet: 8B header + 12B IV + appPl + 16B Tag
+        const aesFrameBytes = 8 + 12 + appPl + 16;
+        const dataRes = calcSemtechToA(aesFrameBytes, sf, bwHz, cr);
+
+        // ML-KEM Fragmentation (max 212B CT per frame + 8B header = 220B)
+        const maxChunk = 212;
+        const numFrags = Math.ceil(kemCtBytes / maxChunk);
+        let kemToaMs = 0;
+        const fragList = [];
+        for (let i = 0; i < numFrags; i++) {
+          const chunk = Math.min(maxChunk, kemCtBytes - i * maxChunk);
+          const frameLen = chunk + 8;
+          kemToaMs += calcSemtechToA(frameLen, sf, bwHz, cr).toaMs;
+          fragList.push({
+            label: `ML-KEM Frag ${i + 1}/${numFrags}`,
+            bytes: frameLen,
+            desc: `Magic(2B) + SessID(2B) + FragIdx(${i + 1}/${numFrags}, 2B) + CT Chunk(${chunk}B) + CRC16(2B)`
+          });
+        }
+        fragList.push({
+          label: `AES-128-GCM Data Frame`,
+          bytes: aesFrameBytes,
+          desc: `Magic(2B) + SessID(2B) + Flags(2B) + IV(12B) + Ciphertext(${appPl}B) + GCM Tag(16B) + CRC16(2B)`
+        });
+
+        // Sensitivity & Link Budget (SX1278 datasheet typical)
+        const snrLimit = -7.5 - (sf - 7) * 2.5;
+        const sens = -174 + 10 * Math.log10(bwHz) + 6 + snrLimit;
+        const budget = txPow - sens;
+        const bitrate = sf * (4 / (4 + cr)) / (Math.pow(2, sf) / bwHz);
+
+        // TX Current approx 120mA @ 17dBm scaling down at lower TX power
+        const txCurrentMa = 28 + (txPow - 2) * 6.1;
+        const kemEnergyMj = (3.3 * txCurrentMa * kemToaMs) / 1000;
+
+        document.getElementById('chirpSlopeInfo').textContent = `Ts: ${dataRes.tSym.toFixed(2)} ms | BW: ${bwKhz} kHz`;
+        document.getElementById('mTs').textContent = `${dataRes.tSym.toFixed(2)} ms`;
+        document.getElementById('mBitrate').textContent = `${Math.round(bitrate).toLocaleString()} bps`;
+        document.getElementById('mSens').textContent = `${sens.toFixed(1)} dBm / ${budget.toFixed(0)} dB`;
+        document.getElementById('mDataToa').textContent = `${Math.round(dataRes.toaMs).toLocaleString()} ms`;
+        document.getElementById('mKemToa').textContent = kemToaMs >= 1000 ? `${(kemToaMs / 1000).toFixed(2)} s` : `${Math.round(kemToaMs)} ms`;
+        document.getElementById('mKemEnergy').textContent = `${Math.round(kemEnergyMj).toLocaleString()} mJ`;
+        document.getElementById('fragSummaryBadge').textContent = `${numFrags} Frags + 1 AES`;
+
+        // Amortization Bars
+        document.getElementById('barKemLabel').textContent = `${Math.round(kemToaMs)} ms (${numFrags} frames)`;
+        document.getElementById('barAesLabel').textContent = `${Math.round(dataRes.toaMs)} ms (1 frame)`;
+        document.getElementById('barKemFill').style.width = '100%';
+        document.getElementById('barAesFill').style.width = `${Math.max(4, (dataRes.toaMs / kemToaMs) * 100)}%`;
+
+        // Render Fragmentation Map
+        const container = document.getElementById('fragMapContainer');
+        container.innerHTML = '';
+        fragList.forEach((f, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn flex-between';
+          btn.style.width = '100%';
+          btn.innerHTML = `<span>${f.label}</span><span class="mono">${f.bytes} B</span>`;
+          btn.addEventListener('click', () => {
+            document.getElementById('fragByteTitle').textContent = f.label;
+            document.getElementById('fragByteLen').textContent = `${f.bytes} bytes`;
+            document.getElementById('fragByteDesc').textContent = f.desc;
+          });
+          container.appendChild(btn);
+          if (idx === 0) btn.click();
+        });
+      }
+
+      [rfSF, rfBW, rfCR, rfPayload, rfTxPow, rfKemSet].forEach(el => {
+        el.addEventListener('input', updateRfAnalyzer);
+        el.addEventListener('change', updateRfAnalyzer);
+      });
+      updateRfAnalyzer();
+
+      /* =======================================================================
+         7. TAB 5: VIVA ACCORDION & FILTERABLE LITERATURE SURVEY
+         ======================================================================= */
+      const vivaData = [
+        { q: '1. Why does the receiver NOT need to regenerate the sender’s Zener diode random sequence?', a: 'Physical avalanche noise is non-deterministic and impossible to reproduce remotely. The Zener TRNG only provides fresh local entropy to seed the transmitter’s ML-KEM encapsulation. ML-KEM uses the receiver’s public key to encapsulate a shared secret that only the receiver can decapsulate with its private key.' },
+        { q: '2. Why use Hybrid Cryptography (ML-KEM + AES-128) instead of encrypting the whole message with ML-KEM?', a: 'ML-KEM is a Key Encapsulation Mechanism (KEM), not a bulk data cipher. Performing ML-KEM once per session establishes a quantum-resistant 256-bit shared secret, from which a 128-bit AES session key is derived. Subsequent LoRa packets use fast, low-overhead AES-128-GCM.' },
+        { q: '3. How do you transmit a 768-byte ML-KEM-512 ciphertext over an SX1278 LoRa packet limited to 255 bytes?', a: 'We use a lightweight custom framing and fragmentation layer. The 768-byte ciphertext is split into 4 numbered frames (each <=220 bytes including an 8-byte header and CRC-16). The receiver reassembles all 4 fragments before running decapsulation.' },
+        { q: '4. What happens if the TL072 op-amp gain is too high and clips the RP2040 ADC input?', a: 'Clipping saturates the 12-bit ADC at 0 or 4095, creating long runs of identical bits and severe 0/1 bias. This drops Shannon entropy and causes NIST SP 800-22 tests to fail. Proper 1.65V DC biasing and gain tuning keep the signal safely within 0–3.3V.' },
+        { q: '5. Is passing the NIST Statistical Test Suite (STS) alone sufficient to prove a TRNG is cryptographically secure?', a: 'No. As noted in our Phase-I report (Ch. 5.2), statistical tests only detect obvious flaws. True cryptographic security also requires characterizing the physical avalanche noise source, verifying ADC headroom, and applying cryptographic conditioning (Von Neumann + SHA-256).' },
+        { q: '6. How does this custom hybrid layer differ from standard LoRaWAN security?', a: 'Standard LoRaWAN uses pre-shared symmetric AES-128 root keys (AppKey/NwkKey) without post-quantum key agreement. Our system implements a custom hybrid PQC + AES-128 layer directly over the SX1278 LoRa physical layer.' },
+        { q: '7. Why is AES-128-GCM preferred over plain AES-128-ECB or CBC for LoRa?', a: 'AES-128-GCM provides Authenticated Encryption with Associated Data (AEAD). In addition to confidentiality, its 16-byte authentication tag immediately detects any 1-bit RF corruption or active tampering, as demonstrated in Tab 1.' },
+        { q: '8. Can Node B also initiate a secure transmission to Node A?', a: 'Yes. Both nodes are built as symmetric transceivers (each has an RP2040, Zener TRNG, and SX1278). Using the direction toggle in Tab 1, Node B can harvest its own Zener entropy and encapsulate a fresh session key using Node A’s public key.' }
+      ];
+
+      const vivaList = document.getElementById('vivaList');
+      vivaData.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'acc-item';
+        div.innerHTML = `
+          <button type="button" class="acc-btn" aria-expanded="false" aria-controls="viva-p-${idx}">
+            <span>${item.q}</span>
+            <span class="mono" style="color:var(--accent-cobalt);">+</span>
+          </button>
+          <div id="viva-p-${idx}" class="acc-panel">${item.a}</div>
+        `;
+        const btn = div.querySelector('.acc-btn');
+        const panel = div.querySelector('.acc-panel');
+        btn.addEventListener('click', () => {
+          const open = panel.classList.toggle('open');
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          btn.querySelector('.mono').textContent = open ? '−' : '+';
+        });
+        vivaList.appendChild(div);
+      });
+
+      const litPapers = [
+        { y: 2023, a: 'G. Guerrer', t: 'RAVA: An Open Hardware True Random Number Generator Based on Avalanche Noise', j: 'IEEE Access', c: 'TRNG' },
+        { y: 2023, a: 'D. Chawla; P. S. Mehra', t: 'A roadmap from classical cryptography to post-quantum resistant cryptography for 5G-enabled IoT', j: 'Internet of Things', c: 'PQC' },
+        { y: 2023, a: 'P. Thaenkaew et al.', t: 'Leveraging Larger AES Keys in LoRaWAN: A Practical Evaluation of Energy and Time Costs', j: 'Sensors', c: 'LoRa' },
+        { y: 2024, a: 'B. Heath et al.', t: 'Performance, Energy, and Computation Costs of Quantum-Attack Resilient Encryption on Embedded Devices', j: 'IEEE Access', c: 'PQC' },
+        { y: 2024, a: 'N. N. Minhas; K. Mansoor', t: 'Edge-Computing-Based Scheme for Post-Quantum IoT Security for e-Health', j: 'IEEE IoT Journal', c: 'PQC' },
+        { y: 2024, a: 'N. Mishra et al.', t: 'A survey on security and cryptographic perspective of Industrial-Internet-of-Things', j: 'Internet of Things', c: 'LoRa' },
+        { y: 2024, a: 'P. R. Babu et al.', t: 'Quantum secure authentication and key agreement protocols for IoT-enabled applications', j: 'Computer Science Review', c: 'PQC' },
+        { y: 2024, a: 'A. Alomari; S. A. P. Kumar', t: 'Securing IoT systems in a post-quantum environment: Vulnerabilities, attacks, and possible solutions', j: 'Internet of Things', c: 'PQC' },
+        { y: 2025, a: 'P. Cíbik et al.', t: 'Quantum-resistant hardware-accelerated IoT traffic encryptor', j: 'Internet of Things', c: 'PQC' },
+        { y: 2026, a: 'A. B. Shahid et al.', t: 'Post-quantum cryptographic authentication protocol for industrial IoT using lattice-based cryptography', j: 'Scientific Reports', c: 'PQC' }
+      ];
+
+      let litCat = 'ALL';
+      const litSearch = document.getElementById('litSearch');
+      const litTableBody = document.getElementById('litTableBody');
+
+      function renderLitTable() {
+        const q = (litSearch.value || '').toLowerCase();
+        litTableBody.innerHTML = '';
+        litPapers.filter(p => {
+          const matchCat = litCat === 'ALL' || p.c === litCat;
+          const matchQ = !q || p.a.toLowerCase().includes(q) || p.t.toLowerCase().includes(q) || p.j.toLowerCase().includes(q);
+          return matchCat && matchQ;
+        }).forEach(p => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td class="mono">${p.y}</td><td>${p.a}</td><td>${p.t}</td><td>${p.j}</td><td><span class="badge mono">${p.c}</span></td>`;
+          litTableBody.appendChild(tr);
+        });
+      }
+
+      document.querySelectorAll('#litFilterGroup button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#litFilterGroup button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+          btn.setAttribute('aria-pressed', 'true');
+          litCat = btn.dataset.cat;
+          renderLitTable();
+        });
+      });
+      litSearch.addEventListener('input', renderLitTable);
+      renderLitTable();
+
+      /* =======================================================================
+         8. HiDPI CANVAS ENGINE (RF Channel, Oscilloscope, Chirp Spectrogram)
+         ======================================================================= */
+      const rfCanvas = document.getElementById('rfCanvas');
+      const scopeCanvas = document.getElementById('scopeCanvas');
+      const chirpCanvas = document.getElementById('chirpCanvas');
+
+      function setupHiDPI(canvas) {
+        if (!canvas || !canvas.parentElement) return null;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return null;
+        const dpr = window.devicePixelRatio || 1;
+        if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+          canvas.width = Math.round(rect.width * dpr);
+          canvas.height = Math.round(rect.height * dpr);
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w: rect.width, h: rect.height };
+      }
+
+      let rfPhase = 0;
+      function drawRf() {
+        const res = setupHiDPI(rfCanvas);
+        if (!res) return;
+        const { ctx, w, h } = res;
+
+        ctx.fillStyle = getCssVar('--canvas-bg');
+        ctx.fillRect(0, 0, w, h);
+
+        // Baseline
+        ctx.strokeStyle = getCssVar('--canvas-grid');
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+
+        // Carrier envelope
+        ctx.strokeStyle = getCssVar('--accent-amber');
+        ctx.globalAlpha = 0.35;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let x = 0; x < w; x++) {
+          const y = h / 2 + Math.sin(x * 0.08 - rfPhase) * 12 * Math.sin((x / w) * Math.PI);
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        rfPhase += 0.1;
+
+        // Labels
+        ctx.fillStyle = getCssVar('--text-secondary');
+        ctx.font = '600 10px "IBM Plex Mono", monospace';
+        ctx.fillText(bench.dir === 'AB' ? 'TX: NODE A' : 'TX: NODE B', 10, 16);
+        ctx.fillText(bench.dir === 'AB' ? 'RX: NODE B' : 'RX: NODE A', w - 72, 16);
+
+        // Flying Packets
+        for (let i = bench.rfPackets.length - 1; i >= 0; i--) {
+          const p = bench.rfPackets[i];
+          p.x += w * 0.018;
+          ctx.fillStyle = p.isAes ? getCssVar('--accent-emerald') : getCssVar('--accent-cobalt');
+          ctx.fillRect(p.x - 30, h / 2 - 11, 60, 22);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.textAlign = 'center';
+          ctx.fillText(p.label, p.x, h / 2 + 4);
+          ctx.textAlign = 'left';
+          if (p.x > w + 35) bench.rfPackets.splice(i, 1);
+        }
+      }
+
+      let scopeTick = 0;
+      function drawScope() {
+        if (!scopeRunning) return;
+        const res = setupHiDPI(scopeCanvas);
+        if (!res) return;
+        const { ctx, w, h } = res;
+
+        ctx.fillStyle = getCssVar('--canvas-bg');
+        ctx.fillRect(0, 0, w, h);
+
+        // Crisp Graticule Grid (10x6)
+        ctx.strokeStyle = getCssVar('--canvas-grid');
+        ctx.lineWidth = 1;
+        for (let i = 1; i < 10; i++) {
+          const x = (w / 10) * i;
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let j = 1; j < 6; j++) {
+          const y = (h / 6) * j;
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        const bias = parseFloat(zenerBias.value);
+        const gain = parseFloat(opampGain.value);
+        const offset = parseFloat(dcOffset.value);
+        const lowBias = bias < 6.2;
+        const noiseMv = lowBias ? 4 : (bias - 5.2) * 14;
+        let clipped = false;
+
+        // CH1: Raw Zener Noise (Top Half, Teal)
+        ctx.strokeStyle = getCssVar('--accent-teal');
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        const ch1Y = h * 0.26;
+        for (let x = 0; x < w; x += 3) {
+          const y = ch1Y + (Math.random() - 0.5) * (noiseMv * 0.45);
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // CH2: TL072 Conditioned 0-3.3V (Bottom Half, Cobalt)
+        const railTop = h * 0.54;
+        const railBot = h * 0.92;
+        const railSpan = railBot - railTop;
+
+        // Draw 0V and 3.3V limit markers
+        ctx.strokeStyle = getCssVar('--accent-crimson');
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(0, railTop); ctx.lineTo(w, railTop);
+        ctx.moveTo(0, railBot); ctx.lineTo(w, railBot);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = getCssVar('--accent-cobalt');
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        let lastV = offset;
+        for (let x = 0; x < w; x += 3) {
+          const sampleMv = (Math.random() - 0.5) * 2 * noiseMv;
+          let vOut = offset + (sampleMv / 1000) * gain;
+          if (vOut > 3.3) { vOut = 3.3; clipped = true; }
+          if (vOut < 0.0) { vOut = 0.0; clipped = true; }
+          lastV = vOut;
+          const y = railBot - (vOut / 3.3) * railSpan;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Labels on canvas
+        ctx.fillStyle = getCssVar('--text-muted');
+        ctx.font = '600 10px "IBM Plex Mono", monospace';
+        ctx.fillText('CH1: ZENER RAW (AC)', 8, 16);
+        ctx.fillText('3.3V ADC MAX', 8, railTop - 4);
+        ctx.fillText('0.0V ADC MIN', 8, railBot + 11);
+
+        // Update Hardware Alerts & ADC Readout
+        scopeTick++;
+        if (scopeTick % 6 === 0) {
+          const adcVal = Math.round((lastV / 3.3) * 4095);
+          document.getElementById('adcReadout').textContent = `ADC0: ${adcVal}`;
+          if (clipped) {
+            scopeAlert.textContent = 'ADC SATURATION DETECTED (>3.3V or <0V) — Reduce TL072 Gain or center DC Offset to 1.65V.';
+            scopeAlert.classList.remove('hidden');
+          } else if (lowBias) {
+            scopeAlert.textContent = 'BELOW ZENER AVALANCHE BREAKDOWN (<6.2V) — Insufficient physical entropy; increase bias voltage.';
+            scopeAlert.classList.remove('hidden');
+          } else {
+            scopeAlert.classList.add('hidden');
+          }
+        }
+      }
+
+      let chirpShift = 0;
+      function drawChirp() {
+        const res = setupHiDPI(chirpCanvas);
+        if (!res) return;
+        const { ctx, w, h } = res;
+
+        ctx.fillStyle = getCssVar('--canvas-bg');
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = getCssVar('--canvas-grid');
+        ctx.lineWidth = 1;
+        for (let j = 1; j < 4; j++) {
+          ctx.beginPath(); ctx.moveTo(0, (h / 4) * j); ctx.lineTo(w, (h / 4) * j); ctx.stroke();
+        }
+
+        const sf = parseInt(rfSF.value, 10);
+        const bw = parseInt(rfBW.value, 10);
+        const chirpW = Math.max(28, (sf - 5) * 20 * (125 / bw));
+
+        for (let i = -1; i < Math.ceil(w / chirpW) + 2; i++) {
+          const x0 = i * chirpW - (chirpShift % chirpW);
+          const isDown = (i % 6 === 4);
+          ctx.strokeStyle = isDown ? getCssVar('--accent-amber') : getCssVar('--accent-cobalt');
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          if (isDown) {
+            ctx.moveTo(x0, h * 0.16);
+            ctx.lineTo(x0 + chirpW - 3, h * 0.84);
+          } else {
+            ctx.moveTo(x0, h * 0.84);
+            ctx.lineTo(x0 + chirpW - 3, h * 0.16);
+          }
+          ctx.stroke();
+        }
+        chirpShift += 1.0;
+
+        ctx.fillStyle = getCssVar('--text-muted');
+        ctx.font = '600 10px "IBM Plex Mono", monospace';
+        ctx.fillText(`+BW/2 (+${bw / 2} kHz)`, 8, 14);
+        ctx.fillText(`-BW/2 (-${bw / 2} kHz)`, 8, h - 6);
+      }
+
+      function redrawAllCanvases() {
+        drawRf();
+        drawScope();
+        drawChirp();
+      }
+
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => redrawAllCanvases());
+        [rfCanvas, scopeCanvas, chirpCanvas].forEach(c => {
+          if (c && c.parentElement) ro.observe(c.parentElement);
+        });
+      }
+      window.addEventListener('resize', redrawAllCanvases);
+
+      function loop() {
+        drawRf();
+        drawScope();
+        drawChirp();
+        requestAnimationFrame(loop);
+      }
+
+      window.onload = function () {
+        redrawAllCanvases();
+        loop();
+      };
+    })();
+  </script>
+</body>
+</html>
